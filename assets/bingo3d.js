@@ -912,7 +912,7 @@
         var vic = it.victory ? (t - it.victory.t0) / VICTORY : 2;
         if (it.victory && vic >= 1) {
           it.victory = null; it.goldOn = it.crownOn = it.shadesOn = true;
-          it.act = { type: sigOf(it)[0], t0: t, forced: true, sig: true };
+          it.act = { type: sigOf(it)[0], t0: t, forced: true, sig: true, win: true };
           it.nextShow = t + 20000 + Math.random() * 20000;
         }
         var victorious = vic < 1;
@@ -1067,9 +1067,9 @@
             var pose = Math.floor(p * 3);
             yaw = [0.35, -0.35, 0][pose]; sway = [0.15, -0.15, 0][pose]; tilt = -0.08;
             armZ = pose === 2 ? [-2.6, 2.6] : [-0.6, 2.7]; hop = Math.max(0, Math.sin(p * 3 * Math.PI)) * 0.1;
-            if (it.act.flash !== pose && (p * 3) % 1 > 0.4) { it.act.flash = pose; fx(it, "ring", ["#ffffff"], 1, it.wx, it.wy - 1); }
+            if (it.act.win && it.act.flash !== pose && (p * 3) % 1 > 0.4) { it.act.flash = pose; fx(it, "ring", ["#ffffff"], 1, it.wx, it.wy - 1); }
           }
-          if (it.act && it.act.sig) sigFx(it, t, p, it.wx + offX, it.wy + offY - hop - 1);
+          if (it.act && it.act.win) sigFx(it, t, p, it.wx + offX, it.wy + offY - hop - 1);
         }
         if (cheering) {                                    // neighbour cheer: two hops, facing the winner
           var hh = Math.sin(((ch * 2) % 1) * Math.PI);
