@@ -71,8 +71,15 @@ permalink: /bingo-2027/
                     <button type="button" class="bingo-view-btn" data-view="island" aria-pressed="true">🏝️ Island</button>
                     <button type="button" class="bingo-view-btn" data-view="board" aria-pressed="false">▦ Board</button>
                 </div>
+                <button type="button" class="isle-hud-btn isle-treasure-btn" id="isle-treasure-btn" aria-expanded="false" aria-controls="isle-treasure">🧰 <span>Treasure</span> <b id="isle-treasure-count">0/12</b></button>
                 <button type="button" class="bingo-reset">↺</button>
             </div>
+        </div>
+
+        <div class="isle-treasure" id="isle-treasure" aria-hidden="true">
+            <div class="isle-treasure-head"><strong>🧰 Treasure map</strong><button type="button" class="isle-card-close" id="isle-treasure-close" aria-label="Close">×</button></div>
+            <p class="isle-treasure-sub">Finish a whole row, column or diagonal to open its chest.</p>
+            <ol class="isle-treasure-list" id="isle-treasure-list"></ol>
         </div>
 
         <div class="isle-hint" id="isle-hint">👆 Drag to explore &middot; tap an object to open it</div>
@@ -83,7 +90,7 @@ permalink: /bingo-2027/
 
         <div class="isle-card" id="isle-card" role="dialog" aria-labelledby="isle-card-text" aria-hidden="true">
             <button type="button" class="isle-card-close" id="isle-card-close" aria-label="Close">×</button>
-            <div class="isle-card-icon"><img id="isle-card-img" src="" alt=""></div>
+            <div class="isle-card-icon"><img id="isle-card-img" src="" alt=""><span class="isle-card-emoji" id="isle-card-emoji" aria-hidden="true"></span></div>
             <div class="isle-card-cat" id="isle-card-cat"></div>
             <p class="isle-card-text" id="isle-card-text"></p>
             <div class="isle-card-rewards" id="isle-card-rewards"></div>
@@ -96,6 +103,22 @@ permalink: /bingo-2027/
 
     <div class="bingo-legend" id="bingo-legend"></div>
     <div class="bingo-toast" id="bingo-toast" role="status" aria-live="polite"></div>
+
+    <!-- reward reveal: the chest shakes, bursts open and the reward pops out -->
+    <div class="bingo-reveal" id="bingo-reveal" role="dialog" aria-modal="true" aria-labelledby="bingo-reveal-reward" aria-hidden="true">
+        <div class="bingo-reveal-rays" aria-hidden="true"></div>
+        <div class="bingo-reveal-box">
+            <div class="bingo-reveal-kicker" id="bingo-reveal-kicker">BINGO!</div>
+            <div class="bingo-reveal-chest" id="bingo-reveal-chest"></div>
+            <div class="bingo-reveal-prize">
+                <div class="bingo-reveal-label">You unlocked</div>
+                <div class="bingo-reveal-reward" id="bingo-reveal-reward"></div>
+                <div class="bingo-reveal-line" id="bingo-reveal-line"></div>
+            </div>
+            <button type="button" class="bingo-reveal-btn" id="bingo-reveal-btn">Yay! 🎉</button>
+        </div>
+        <div class="bingo-reveal-confetti" id="bingo-reveal-confetti" aria-hidden="true"></div>
+    </div>
 </div>
 
 <script>
@@ -114,10 +137,14 @@ permalink: /bingo-2027/
   var lines = [];
   for (var c = 0; c < N; c++) lines.push({ id: "c" + c, name: "Column " + (c + 1), reward: (rw.columns || [])[c], cells: [0, 1, 2, 3, 4].map(function (r) { return r * N + c; }) });
   for (var r = 0; r < N; r++) lines.push({ id: "r" + r, name: "Row " + (r + 1), reward: (rw.rows || [])[r], cells: [0, 1, 2, 3, 4].map(function (c) { return r * N + c; }) });
-  lines.push({ id: "dl", name: "Diagonal", reward: rw.diagonal_top_left, cells: [0, 1, 2, 3, 4].map(function (i) { return i * N + i; }) });
-  lines.push({ id: "dr", name: "Diagonal", reward: rw.diagonal_top_right, cells: [0, 1, 2, 3, 4].map(function (i) { return i * N + (N - 1 - i); }) });
+  lines.push({ id: "dl", name: "Diagonal ↘", reward: rw.diagonal_top_left, cells: [0, 1, 2, 3, 4].map(function (i) { return i * N + i; }) });
+  lines.push({ id: "dr", name: "Diagonal ↙", reward: rw.diagonal_top_right, cells: [0, 1, 2, 3, 4].map(function (i) { return i * N + (N - 1 - i); }) });
   var lineById = {};
   lines.forEach(function (l) { lineById[l.id] = l; });
+  // rewards can be renamed from the Treasure map; those edits live in this browser only
+  var REWARD_KEY = "bingo-2027:rewards", rewardEdits = {};
+  try { rewardEdits = JSON.parse(localStorage.getItem(REWARD_KEY) || "{}") || {}; } catch (e) {}
+  lines.forEach(function (l) { l.base = l.reward; if (rewardEdits[l.id]) l.reward = rewardEdits[l.id]; });
 
   function load() {
     try { return new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) { return new Set(); }
@@ -166,6 +193,10 @@ permalink: /bingo-2027/
     b.appendChild(el("span", "bingo-reward-label", kind === "corner" ? "Diagonal" : kind === "col" ? "Column" : "Row"));
     b.appendChild(el("span", "bingo-reward-text", l.reward || "Reward"));
     b.appendChild(el("span", "bingo-reward-state"));
+    var pen = el("button", "bingo-reward-edit", "✏️");
+    pen.type = "button"; pen.title = "Rename reward"; pen.setAttribute("aria-label", "Rename " + (l.reward || "reward"));
+    pen.addEventListener("click", function (e) { e.stopPropagation(); renameReward(lineId); });
+    b.appendChild(pen);
     var hl = function (on) { l.cells.forEach(function (i) { tiles[i].classList.toggle("is-hl", on); }); };
     b.addEventListener("mouseenter", function () { hl(true); });
     b.addEventListener("mouseleave", function () { hl(false); });
@@ -225,13 +256,13 @@ permalink: /bingo-2027/
     ["sun", 94, 9, 2.4, "sun"], ["volcano", 8, 11, 2.6, ""], ["rock", 13, 12.5, .8, ""], ["spouting_whale", 80, 7, 2, "bob", "-2s"],
     ["hut", 50, 25, 2.2, ""], ["palm_tree", 34, 23, 1.8, "sway", "-1s"], ["palm_tree", 67, 22, 2, "sway", "-2.4s"],
     ["parrot", 70.5, 15.5, .8, "peck", "-1s"], ["pineapple", 43, 25, .7, ""], ["seedling", 58, 25.5, .5, ""],
-    ["palm_tree", 11, 44, 2.6, "sway", "-.5s"], ["palm_tree", 89, 47, 2.4, "sway", "-3s"], ["coconut", 13.5, 47, .55, ""],
+    ["palm_tree", 11, 44, 2.6, "sway", "-.5s"], ["palm_tree", 94, 44, 2.2, "sway", "-3s"], ["coconut", 13.5, 47, .55, ""],
     ["hibiscus", 28.5, 37, .55, ""], ["hibiscus", 72.5, 61, .55, ""], ["hibiscus", 43, 73, .5, ""], ["seedling", 57, 49, .5, ""],
-    ["seedling", 27, 61, .5, ""], ["hibiscus", 57.5, 37, .5, ""], ["rock", 90.5, 62, .7, ""], ["seedling", 73, 73, .5, ""],
+    ["seedling", 27, 61, .5, ""], ["hibiscus", 57.5, 37, .5, ""], ["rock", 95, 61, .7, ""], ["seedling", 73, 73, .5, ""],
     ["butterfly", 40, 47, .55, "flutter"], ["butterfly", 60, 71, .5, "flutter", "-6s"],
     ["palm_tree", 14, 74, 2.2, "sway", "-1.7s"], ["palm_tree", 86, 76, 2.6, "sway", "-.9s"], ["flamingo", 8.5, 82, 1.5, "peck", "-2s"],
-    ["umbrella_on_ground", 78, 88, 1.5, ""], ["tropical_drink", 82.5, 88.5, .6, ""], ["spiral_shell", 33, 89, .45, ""],
-    ["spiral_shell", 66, 89.5, .4, ""], ["crab", 40, 90.5, .6, "walk"], ["coconut", 22, 87, .5, ""],
+    ["umbrella_on_ground", 78, 88, 1.5, ""], ["tropical_drink", 82.5, 88.5, .6, ""], ["spiral_shell", 33.5, 93, .45, ""],
+    ["spiral_shell", 66.5, 93, .4, ""], ["crab", 45, 94, .6, "walk"], ["coconut", 20, 88, .5, ""],
     ["dolphin", 4, 36, 1.5, "jump"], ["dolphin", 93, 30, 1.3, "jump", "-3.5s"], ["turtle", 93, 93, 1.3, "bob", "-1s"],
     ["tropical_fish", 5, 62, .8, "swim"], ["fish", 94, 70, .6, "swim", "-4s"], ["tropical_fish", 60, 97, .7, "swim", "-2s"],
     ["coral", 4, 94, 1.2, ""], ["coral", 97, 52, .9, ""], ["water_wave", 28, 97.5, .9, "bob"],
@@ -280,6 +311,41 @@ permalink: /bingo-2027/
     o.addEventListener("click", function (e) { e.stopPropagation(); if (!dragMoved) openCard(i); });
     objs.push(o);
     objWrap.appendChild(o);
+  });
+
+  // Treasure chests: one per bingo line. Rows end on the east shore, columns on the south beach, diagonals up top.
+  var CHEST_POS = { dl: [21, 22.5], dr: [79, 22.5] };
+  for (var cr = 0; cr < N; cr++) CHEST_POS["r" + cr] = [ROW_X[cr][N - 1] + 8.5, ROW_Y[cr] + .5];
+  for (var cc = 0; cc < N; cc++) CHEST_POS["c" + cc] = [ROW_X[N - 1][cc], 89];
+  // "🎈 Hot-air balloon ride" -> ["🎈", "Hot-air balloon ride"]
+  function splitReward(s) {
+    s = s || "Reward";
+    var m = s.match(/^(\S+)\s+(.*)$/);
+    return m && !/[A-Za-z0-9]/.test(m[1]) ? [m[1], m[2]] : ["🎁", s];
+  }
+  var chests = {};
+  lines.forEach(function (l) {
+    var pos = CHEST_POS[l.id], b = el("button", "isle-chest"), parts = splitReward(l.reward);
+    b.type = "button";
+    b.style.left = pos[0] + "%"; b.style.top = pos[1] + "%";
+    b.style.setProperty("--z", pos[1] < 31 ? 10 : 10 + Math.min(Math.floor((pos[1] - 31) / 12), 4) + (pos[1] > 85 ? 1 : 0));
+    b.setAttribute("aria-haspopup", "dialog");
+    if (pos[0] > 75) b.classList.add("tag-right"); else if (pos[0] < 25) b.classList.add("tag-left");
+    var art = el("span", "isle-chest-art");
+    art.setAttribute("data-chest", l.id); art.setAttribute("data-state", "locked");
+    art.appendChild(el("span", "isle-chest-emoji", "🧰"));
+    var lab = el("span", "isle-chest-label"), prize = el("span", "isle-chest-prize", parts[0]);
+    lab.appendChild(prize);
+    var count = el("span", "isle-chest-count", "0/5");
+    lab.appendChild(count);
+    var tag = el("span", "isle-chest-tag", parts[1] + " · " + l.name);
+    b.appendChild(tag);
+    b.appendChild(art);
+    b.appendChild(el("span", "isle-chest-shadow"));
+    b.appendChild(lab);
+    b.addEventListener("click", function (e) { e.stopPropagation(); if (!dragMoved) openChest(l.id); });
+    chests[l.id] = { btn: b, art: art, count: count, prize: prize, tag: tag };
+    objWrap.appendChild(b);
   });
 
   /* roaming: drag with the mouse, swipe on touch, arrow keys / WASD, or tap the mini-map */
@@ -332,6 +398,12 @@ permalink: /bingo-2027/
     paint(dot, catOf(i));
     map.appendChild(dot); mapDots.push(dot);
   });
+  var chestDots = {};
+  lines.forEach(function (l) {
+    var p = CHEST_POS[l.id], dot = el("span", "isle-map-dot is-chest");
+    dot.style.left = p[0] + "%"; dot.style.top = (p[1] - 2) + "%";
+    map.appendChild(dot); chestDots[l.id] = dot;
+  });
   function syncMap() {
     var W = scroller.scrollWidth || 1, H = scroller.scrollHeight || 1;
     map.style.setProperty("--ar", (scroller.clientWidth / Math.max(scroller.clientHeight, 1)).toFixed(3));
@@ -359,58 +431,208 @@ permalink: /bingo-2027/
   });
   if (!root.closest("#planet-panel")) document.getElementById("isle-exit").textContent = "← Home";
 
-  var card = document.getElementById("isle-card"), cardIdx = -1;
+  var card = document.getElementById("isle-card"), cardIdx = -1, cardChest = null;
   var cardBtn = document.getElementById("isle-card-btn");
+  var cardImg = document.getElementById("isle-card-img"), cardEmoji = document.getElementById("isle-card-emoji");
+  var $ = function (id) { return document.getElementById(id); };
+  var leftIn = function (l) { return l.cells.filter(function (i) { return !isDone(i); }).length; };
 
   function fillCard() {
     var i = cardIdx, g = goals[i], cat = catOf(i), d = isDone(i);
     card.style.removeProperty("--ring");
-    card.classList.remove("is-multi");
+    card.classList.remove("is-multi", "is-chest", "is-open");
     paint(card, cat);
     card.classList.toggle("is-done", d);
-    var im = document.getElementById("isle-card-img");
-    im.src = iconOf(i); im.style.display = iconOf(i) ? "" : "none";
-    document.getElementById("isle-card-cat").textContent = (cat.emoji || "") + " " + (cat.label || "");
-    document.getElementById("isle-card-text").textContent = g.text;
-    var box = document.getElementById("isle-card-rewards");
+    cardImg.src = iconOf(i); cardImg.style.display = iconOf(i) ? "" : "none";
+    cardEmoji.textContent = "";
+    $("isle-card-cat").textContent = (cat.emoji || "") + " " + (cat.label || "");
+    $("isle-card-text").textContent = g.text;
+    var box = $("isle-card-rewards");
     box.innerHTML = "";
     box.appendChild(el("span", "isle-card-rewards-label", "Counts toward"));
     lines.filter(function (l) { return l.cells.indexOf(i) >= 0; }).forEach(function (l) {
-      var on = lineComplete(l);
-      var chip = el("span", "isle-card-reward" + (on ? " is-unlocked" : ""), (on ? "" : "🔒 ") + (l.reward || l.name));
-      chip.title = l.name;
+      var on = lineComplete(l), left = leftIn(l);
+      var chip = el("button", "isle-card-reward" + (on ? " is-unlocked" : left === 1 ? " is-near" : ""), (on ? "" : "🔒 ") + (l.reward || l.name) + (on ? "" : " · " + (5 - left) + "/5"));
+      chip.type = "button";
+      chip.title = l.name + ": open its treasure chest";
+      chip.addEventListener("click", function () { goChest(l.id); });
       box.appendChild(chip);
     });
     cardBtn.textContent = d ? "↺ Not done yet" : "✓ Mark as done";
     cardBtn.classList.toggle("is-undo", d);
   }
-  function openCard(i) {
-    cardIdx = i;
-    objs.forEach(function (o, k) { o.classList.toggle("is-active", k === i); });
-    fillCard();
+  // chest mode: what's inside, which goals unlock it, and a shortcut to the next one
+  function fillChestCard() {
+    var l = lineById[cardChest], open = lineComplete(l), left = leftIn(l), parts = splitReward(l.reward);
+    card.style.removeProperty("--ring");
+    card.classList.remove("is-multi", "is-done");
+    card.classList.add("is-chest");
+    card.classList.toggle("is-open", open);
+    card.style.setProperty("--cat", "#f59e0b");
+    cardImg.style.display = "none";
+    cardEmoji.textContent = open ? parts[0] : "🧰";
+    $("isle-card-cat").textContent = "🧰 Treasure · " + l.name;
+    $("isle-card-text").textContent = open ? parts[1] : "🔒 " + parts[1];
+    var rn = el("button", "isle-card-rename", "✏️ Rename");
+    rn.type = "button"; rn.setAttribute("aria-label", "Rename this reward");
+    rn.addEventListener("click", function (e) { e.stopPropagation(); renameReward(l.id); });
+    $("isle-card-text").appendChild(rn);
+    var box = $("isle-card-rewards");
+    box.innerHTML = "";
+    box.appendChild(el("span", "isle-card-rewards-label",
+      open ? "Opened! You finished all five" : left === 1 ? "Just 1 more goal to open it!" : (5 - left) + " of 5 goals done"));
+    l.cells.forEach(function (i) {
+      var d = isDone(i), chip = el("button", "isle-card-goal" + (d ? " is-done" : ""), (d ? "✓ " : "") + goals[i].text);
+      chip.type = "button";
+      chip.addEventListener("click", function () { focusGoal(i); });
+      box.appendChild(chip);
+    });
+    cardBtn.textContent = open ? "🎉 Open it again" : "👉 Take me to the next goal";
+    cardBtn.classList.remove("is-undo");
+  }
+  function showCard() {
     card.classList.add("open");
     card.setAttribute("aria-hidden", "false");
     cardBtn.focus({ preventScroll: true });
   }
+  function openCard(i) {
+    closeTreasure();
+    cardIdx = i; cardChest = null;
+    objs.forEach(function (o, k) { o.classList.toggle("is-active", k === i); });
+    Object.keys(chests).forEach(function (k) { chests[k].btn.classList.remove("is-active"); });
+    fillCard();
+    showCard();
+  }
+  function openChest(id) {
+    closeTreasure();
+    cardIdx = -1; cardChest = id;
+    objs.forEach(function (o) { o.classList.remove("is-active"); });
+    Object.keys(chests).forEach(function (k) { chests[k].btn.classList.toggle("is-active", k === id); });
+    fillChestCard();
+    showCard();
+  }
+  function refillCard() { if (cardIdx >= 0) fillCard(); else if (cardChest) fillChestCard(); }
   function closeCard() {
-    if (cardIdx < 0) return;
-    var o = objs[cardIdx];
-    cardIdx = -1;
+    if (cardIdx < 0 && !cardChest) return;
+    var o = cardIdx >= 0 ? objs[cardIdx] : chests[cardChest].btn;
+    cardIdx = -1; cardChest = null;
     card.classList.remove("open");
     card.setAttribute("aria-hidden", "true");
     objs.forEach(function (x) { x.classList.remove("is-active"); });
+    Object.keys(chests).forEach(function (k) { chests[k].btn.classList.remove("is-active"); });
     if (o) o.focus({ preventScroll: true });
   }
+  function focusGoal(i) {
+    lookAt(parseFloat(objs[i].style.left) / 100, (parseFloat(objs[i].style.top) - 6) / 100, true);
+    openCard(i);
+  }
+  function goChest(id) {
+    if (root.getAttribute("data-view") !== "island") setView("island", true);
+    var p = CHEST_POS[id];
+    lookAt(p[0] / 100, (p[1] - 8) / 100, true);
+    openChest(id);
+  }
   cardBtn.addEventListener("click", function () {
+    if (cardChest) {
+      var l = lineById[cardChest];
+      if (lineComplete(l)) { closeCard(); queueReveal(l, 0); }
+      else { var next = l.cells.filter(function (i) { return !isDone(i); })[0]; focusGoal(next); }
+      return;
+    }
     if (cardIdx < 0) return;
     toggle(cardIdx, objs[cardIdx]);
-    fillCard();
+    if (cardIdx >= 0) fillCard();
   });
-  document.getElementById("isle-card-close").addEventListener("click", closeCard);
-  isle.addEventListener("click", function () { if (!dragMoved) closeCard(); });
+  $("isle-card-close").addEventListener("click", closeCard);
+  isle.addEventListener("click", function () { if (!dragMoved) { closeCard(); closeTreasure(); } });
   card.addEventListener("keydown", function (e) {
     if (e.key === "Escape") { e.stopPropagation(); closeCard(); }
   });
+
+  /* ---------- Treasure tracker: every reward, closest first ---------- */
+  var tPanel = $("isle-treasure"), tBtn = $("isle-treasure-btn"), tList = $("isle-treasure-list");
+  function fillTreasure() {
+    tList.innerHTML = "";
+    lines.slice().sort(function (a, b) {
+      var oa = lineComplete(a), ob = lineComplete(b);
+      return oa !== ob ? (oa ? 1 : -1) : leftIn(a) - leftIn(b);
+    }).forEach(function (l) {
+      var open = lineComplete(l), left = leftIn(l), n = 5 - left, parts = splitReward(l.reward);
+      var li = el("li", "isle-treasure-item" + (open ? " is-open" : left === 1 ? " is-near" : ""));
+      li.setAttribute("data-line", l.id);
+      var b = el("button");
+      b.type = "button";
+      b.appendChild(el("span", "isle-treasure-emoji", open ? parts[0] : "🧰"));
+      var mid = el("span", "isle-treasure-mid");
+      mid.appendChild(el("strong", null, parts[1]));
+      mid.appendChild(el("small", null, l.name + " · " + (open ? "opened! 🎉" : left === 1 ? "1 goal to go!" : left + " goals to go")));
+      var bar = el("span", "isle-treasure-bar"), fill = el("i");
+      fill.style.width = (n / 5 * 100) + "%";
+      bar.appendChild(fill); mid.appendChild(bar);
+      b.appendChild(mid);
+      b.appendChild(el("span", "isle-treasure-n", open ? "✓" : n + "/5"));
+      b.addEventListener("click", function () { closeTreasure(); goChest(l.id); });
+      li.appendChild(b);
+      var ed = el("button", "isle-treasure-edit", "✏️");
+      ed.type = "button"; ed.title = "Rename reward"; ed.setAttribute("aria-label", "Rename " + parts[1]);
+      ed.addEventListener("click", function (e) { e.stopPropagation(); editReward(li, l); });
+      li.appendChild(ed);
+      tList.appendChild(li);
+    });
+  }
+  function editReward(li, l) {
+    li.innerHTML = ""; li.className = "isle-treasure-item is-editing";
+    var form = el("form", "isle-treasure-form");
+    var inp = el("input"); inp.type = "text"; inp.value = l.reward || ""; inp.maxLength = 60;
+    inp.setAttribute("aria-label", l.name + " reward (emoji, space, name)");
+    var row = el("span", "isle-treasure-form-row");
+    var ok = el("button", "is-save", "Save"); ok.type = "submit";
+    var reset = el("button", null, "Reset"); reset.type = "button"; reset.title = "Back to: " + (l.base || "");
+    var cancel = el("button", null, "Cancel"); cancel.type = "button";
+    row.appendChild(ok); if (rewardEdits[l.id]) row.appendChild(reset); row.appendChild(cancel);
+    form.appendChild(el("small", null, l.name + " · emoji, space, then the name"));
+    form.appendChild(inp); form.appendChild(row);
+    form.addEventListener("submit", function (e) { e.preventDefault(); setReward(l, inp.value.trim()); fillTreasure(); });
+    reset.addEventListener("click", function () { setReward(l, ""); fillTreasure(); });
+    cancel.addEventListener("click", fillTreasure);
+    inp.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Escape") fillTreasure(); });
+    li.appendChild(form);
+    inp.focus(); inp.select();
+  }
+  function renameReward(id) {
+    var l = lineById[id];
+    if (root.getAttribute("data-view") !== "island") {
+      var t = window.prompt(l.name + " reward (emoji, space, then the name). Leave empty to reset.", l.reward || "");
+      if (t !== null) setReward(l, t.trim());
+      return;
+    }
+    openTreasure();
+    var li = tList.querySelector('[data-line="' + id + '"]');
+    if (li) { editReward(li, l); li.scrollIntoView({ block: "nearest" }); }
+  }
+  function setReward(l, text) {
+    if (!text || text === l.base) { delete rewardEdits[l.id]; l.reward = l.base; }
+    else { rewardEdits[l.id] = text; l.reward = text; }
+    try { localStorage.setItem(REWARD_KEY, JSON.stringify(rewardEdits)); } catch (e) {}
+    var parts = splitReward(l.reward);
+    rewardEls[l.id].querySelector(".bingo-reward-text").textContent = l.reward || "Reward";
+    chests[l.id].prize.textContent = parts[0];
+    chests[l.id].tag.textContent = parts[1] + " · " + l.name;
+    render(false);
+    refillCard();
+  }
+  function openTreasure() {
+    closeCard();
+    fillTreasure();
+    tPanel.classList.add("open"); tPanel.setAttribute("aria-hidden", "false"); tBtn.setAttribute("aria-expanded", "true");
+  }
+  function closeTreasure() {
+    if (!tPanel.classList.contains("open")) return;
+    tPanel.classList.remove("open"); tPanel.setAttribute("aria-hidden", "true"); tBtn.setAttribute("aria-expanded", "false");
+  }
+  tBtn.addEventListener("click", function (e) { e.stopPropagation(); if (tPanel.classList.contains("open")) closeTreasure(); else openTreasure(); });
+  $("isle-treasure-close").addEventListener("click", closeTreasure);
+  tPanel.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); closeTreasure(); tBtn.focus(); } });
 
   // Little burst of coloured bubbles when a goal gets done.
   var BURST = ["#22d3ee", "#2dd4bf", "#fde047", "#fb923c", "#f472b6", "#ffffff", "#38bdf8"];
@@ -427,15 +649,107 @@ permalink: /bingo-2027/
     }
   }
 
-  /* ---------- Shared state ---------- */
-  var toastEl = document.getElementById("bingo-toast"), toastTimer;
-  function toast(msg) {
-    toastEl.textContent = msg;
-    toastEl.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 3200);
+  /* ---------- Reward reveal: full-screen chest opening ---------- */
+  var revealEl = $("bingo-reveal"), revealQ = [], revealing = false, revealTimers = [];
+  function queueReveal(l, delay) {
+    revealQ.push(l);
+    if (!revealing) { revealing = true; setTimeout(nextReveal, delay); }
+  }
+  function nextReveal() {
+    var l = revealQ.shift();
+    if (!l) { revealing = false; return; }
+    $("bingo-reveal-kicker").textContent = l.id.charAt(0) === "d" ? "DIAGONAL BINGO!" : l.id.charAt(0) === "r" ? "ROW BINGO!" : "COLUMN BINGO!";
+    $("bingo-reveal-reward").textContent = l.reward || "Reward";
+    $("bingo-reveal-line").textContent = l.name + " · all 5 goals done";
+    var box = $("bingo-reveal-chest"), holder = el("div", "bingo-reveal-holder");
+    box.innerHTML = "";
+    holder.setAttribute("data-chest", l.id); holder.setAttribute("data-state", "locked");
+    holder.appendChild(el("span", "isle-chest-emoji", "🧰"));
+    box.appendChild(holder);
+    revealEl.classList.remove("is-open", "is-shaking");
+    revealEl.classList.add("show");
+    revealEl.setAttribute("aria-hidden", "false");
+    if (window.__BINGO3D && window.__BINGO3D.add) window.__BINGO3D.add(holder);
+    revealTimers = [
+      setTimeout(function () {
+        holder.setAttribute("data-state", "open");
+        holder.dispatchEvent(new CustomEvent("bingo:reveal"));
+        revealEl.classList.add("is-shaking");
+      }, 400),
+      setTimeout(function () {
+        revealEl.classList.remove("is-shaking");
+        revealEl.classList.add("is-open");
+        revealConfetti();
+        $("bingo-reveal-btn").focus({ preventScroll: true });
+      }, 1550)
+    ];
+  }
+  function revealConfetti() {
+    if (calm) return;
+    var wrap = $("bingo-reveal-confetti"), C = ["#fcd34d", "#f472b6", "#22d3ee", "#a3e635", "#fb923c", "#ffffff", "#c084fc"];
+    for (var k = 0; k < 90; k++) {
+      var b = el("i");
+      b.style.left = (Math.random() * 100) + "%";
+      b.style.setProperty("--c", C[k % C.length]);
+      b.style.setProperty("--x", ((Math.random() * 2 - 1) * 12).toFixed(1) + "vw");
+      b.style.setProperty("--r", Math.round(360 + Math.random() * 720) + "deg");
+      b.style.setProperty("--t", (2.2 + Math.random() * 1.8).toFixed(2) + "s");
+      b.style.setProperty("--d", (Math.random() * 0.6).toFixed(2) + "s");
+      wrap.appendChild(b);
+      setTimeout(function (n) { return function () { n.remove(); }; }(b), 4800);
+    }
+  }
+  function closeReveal() {
+    if (!revealEl.classList.contains("show")) return;
+    revealTimers.forEach(clearTimeout);
+    revealEl.classList.remove("show", "is-open", "is-shaking");
+    revealEl.setAttribute("aria-hidden", "true");
+    setTimeout(function () { $("bingo-reveal-chest").innerHTML = ""; nextReveal(); }, 350);
+  }
+  $("bingo-reveal-btn").addEventListener("click", closeReveal);
+  revealEl.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); closeReveal(); } });
+
+  /* ---------- Island blooms: flowers grow around every finished goal ---------- */
+  var BLOOM = [["hibiscus", -4.6, .4, .5], ["seedling", 4.6, .2, .45], ["pineapple", -3.3, 2.5, .48], ["hibiscus", 3.4, 2.6, .42]];
+  var blooms = {};
+  function syncBlooms(anim) {
+    objs.forEach(function (o, i) {
+      var d = isDone(i);
+      if (d && !blooms[i]) {
+        var x = parseFloat(o.style.left), y = parseFloat(o.style.top), row = Math.floor(i / N);
+        blooms[i] = BLOOM.map(function (b, k) {
+          var kind = k === 2 ? ["pineapple", "seedling", "hibiscus", "pineapple"][i % 4] : b[0];
+          var im = img(ART + kind + "_3d.webp", "isle-deco isle-bloom" + (anim && !calm ? " is-new" : ""));
+          im.style.left = (x + b[1]) + "%"; im.style.top = (y + b[2]) + "%";
+          im.style.setProperty("--w", b[3]);
+          im.style.setProperty("--d", (0.9 + k * 0.15) + "s");
+          im.style.zIndex = 10 + row;
+          decorWrap.appendChild(im);
+          return im;
+        });
+      } else if (!d && blooms[i]) {
+        blooms[i].forEach(function (n) { n.remove(); });
+        delete blooms[i];
+      }
+    });
   }
 
+  // characters near a reward mention it now and then ("Just 1 more for 🎈 Hot-air balloon ride!")
+  function syncHints() {
+    objs.forEach(function (o, i) {
+      var h = [];
+      lines.forEach(function (l) {
+        if (l.cells.indexOf(i) < 0 || lineComplete(l)) return;
+        var left = leftIn(l);
+        if (!isDone(i) && left === 1) h.push("Finish me to open " + l.reward + "! 🧰");
+        else if (left === 1) h.push("Just 1 more for " + l.reward + "! 👀");
+        else if (left === 2) h.push("Just 2 more for " + l.reward + "!");
+      });
+      if (h.length) o.dataset.hint = JSON.stringify(h); else delete o.dataset.hint;
+    });
+  }
+
+  /* ---------- Shared state ---------- */
   function render(celebrate) {
     tiles.forEach(function (t, i) {
       var d = isDone(i);
@@ -447,31 +761,63 @@ permalink: /bingo-2027/
       o.classList.toggle("is-done", d);
       o.setAttribute("aria-label", goals[i].text + (d ? " (done)" : ""));
     });
-    var bingos = 0;
+    var bingos = 0, onIsland = root.getAttribute("data-view") === "island";
     lines.forEach(function (l) {
       var on = lineComplete(l), b = rewardEls[l.id], was = b.classList.contains("is-unlocked");
+      var n = 5 - leftIn(l), ch = chests[l.id], st = on ? "open" : n === 4 ? "near" : "locked";
       if (on) bingos++;
       b.classList.toggle("is-unlocked", on);
       b.querySelector(".bingo-reward-state").textContent = on ? "Unlocked!" : "🔒";
       if (on && !was && celebrate) {
         b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
-        toast("BINGO! Reward unlocked: " + (l.reward || ""));
+        ch.art.dispatchEvent(new CustomEvent("bingo:reveal"));
+        queueReveal(l, onIsland ? 2600 : 400);
       }
+      ch.art.setAttribute("data-state", st);
+      ch.btn.classList.toggle("is-open", on);
+      ch.btn.classList.toggle("is-near", st === "near");
+      ch.count.textContent = on ? "✓" : n + "/5";
+      ch.btn.setAttribute("aria-label", "Treasure chest: " + (l.reward || "") + " (" + (on ? "opened" : n + " of 5 goals done") + ")");
+      chestDots[l.id].classList.toggle("is-open", on);
     });
     var n = goals.filter(function (_, i) { return isDone(i); }).length;
     root.querySelectorAll(".bingo-progress-text").forEach(function (t) {
       t.innerHTML = "<strong>" + n + "</strong> / 25 goals &middot; <strong>" + bingos + "</strong> / 12 bingos";
     });
+    $("isle-treasure-count").textContent = bingos + "/12";
     mapDots.forEach(function (d, i) { d.classList.toggle("is-done", isDone(i)); });
-    document.getElementById("bingo-progress-fill").style.width = (n / 25 * 100) + "%";
+    $("bingo-progress-fill").style.width = (n / 25 * 100) + "%";
+    syncBlooms(celebrate);
+    syncHints();
+    if (tPanel.classList.contains("open")) fillTreasure();
+  }
+
+  // A goal was just finished: its victory moment, and everyone in its row / column / diagonal cheers.
+  function celebrate(i) {
+    var o = objs[i], x0 = parseFloat(o.style.left), seen = {}, mates = [];
+    o.dispatchEvent(new CustomEvent("bingo:done"));
+    lines.forEach(function (l) {
+      if (l.cells.indexOf(i) < 0) return;
+      l.cells.forEach(function (j) { if (j !== i && !seen[j]) { seen[j] = 1; mates.push(j); } });
+    });
+    var dist = function (j) { return Math.max(Math.abs(Math.floor(j / N) - Math.floor(i / N)), Math.abs(j % N - i % N)); };
+    mates.sort(function (a, b) { return dist(a) - dist(b); });
+    mates.forEach(function (j, k) {
+      var xj = parseFloat(objs[j].style.left);
+      objs[j].dispatchEvent(new CustomEvent("bingo:cheer", { detail: { dir: xj < x0 - 1 ? 1 : xj > x0 + 1 ? -1 : 0, delay: 300 + dist(j) * 170, talk: k < 4 } }));
+    });
+    if (cardIdx === i) setTimeout(function () { if (cardIdx === i) closeCard(); }, 650);
   }
 
   function toggle(i, node) {
     var text = goals[i] && goals[i].text;
     if (!text) return;
-    if (done.has(text)) done.delete(text); else { done.add(text); burst(node); }
+    var nowDone = !done.has(text);
+    if (nowDone) { done.add(text); if (!window.__BINGO3D || node !== objs[i]) burst(node); }
+    else done.delete(text);
     save();
     render(true);
+    if (nowDone) celebrate(i);
   }
 
   root.querySelectorAll(".bingo-reset").forEach(function (btn) {
@@ -481,7 +827,7 @@ permalink: /bingo-2027/
       done = new Set();
       save();
       render(false);
-      if (cardIdx >= 0) fillCard();
+      refillCard();
     });
   });
 
@@ -491,7 +837,7 @@ permalink: /bingo-2027/
   function setView(v, remember) {
     root.setAttribute("data-view", v);
     viewBtns.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-view") === v ? "true" : "false"); });
-    if (v !== "island") closeCard();
+    if (v !== "island") { closeCard(); closeTreasure(); }
     if (v === "island") requestAnimationFrame(function () {
       if (firstLook) { lookAt(.5, .42, false); firstLook = false; }   // land in the middle of the island
       syncMap();
