@@ -1,0 +1,513 @@
+---
+layout: page
+title: 2027 Bingo
+description: Twenty-five goals, twelve rewards, one year
+background: '/img/bg-about.jpg'
+permalink: /bingo-2027/
+---
+{% assign art = '/img/bingo/' | relative_url %}
+<div class="bingo" id="bingo-2027" lang="en" data-view="island" data-art="{{ art }}"
+     data-board='{{ site.data.bingo_2027 | jsonify | escape }}'>
+    <div class="bingo-scene" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+
+    <h3 class="bingo-hero">Welcome to Goal Island <img src="{{ art }}palm_tree_3d.png" alt=""></h3>
+    <p class="bingo-intro">
+        Every 2027 goal lives somewhere on the island. Tap an object to see the goal and mark it done.
+        Switch to <strong>Board</strong> to see the bingo card: finishing a row, column or diagonal unlocks a reward.
+    </p>
+
+    <div class="bingo-toolbar">
+        <div class="bingo-progress">
+            <div class="bingo-progress-text"></div>
+            <div class="bingo-progress-bar"><span id="bingo-progress-fill"></span></div>
+        </div>
+        <div class="bingo-views" role="group" aria-label="Choose a view">
+            <button type="button" class="bingo-view-btn" data-view="island" aria-pressed="true">🏝️ Island</button>
+            <button type="button" class="bingo-view-btn" data-view="board" aria-pressed="false">▦ Board</button>
+        </div>
+        <button type="button" class="bingo-reset">↺ Reset</button>
+    </div>
+
+    <!-- Island view: a full-screen world (2 × 2 screens) you drag around to find each goal -->
+    <div class="isle-stage" id="isle-stage">
+        <div class="isle-scroll" id="isle-scroll" tabindex="0" aria-label="Goal Island. Drag, swipe or use the arrow keys to explore.">
+            <div class="isle" id="isle">
+                <svg class="isle-land" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                        <radialGradient id="isle-sand" cx=".5" cy=".45" r=".6">
+                            <stop offset=".6" stop-color="#fef3c7"/><stop offset="1" stop-color="#fcd34d"/>
+                        </radialGradient>
+                        <radialGradient id="isle-grass" cx=".5" cy=".4" r=".65">
+                            <stop offset="0" stop-color="#bbf7d0"/><stop offset=".55" stop-color="#86efac"/><stop offset="1" stop-color="#4ade80"/>
+                        </radialGradient>
+                    </defs>
+                    <path class="isle-reef" d="M500,150 C760,150 930,230 940,480 C950,730 840,915 520,915 C230,915 60,790 60,520 C60,270 240,150 500,150 Z"/>
+                    <path class="isle-lagoon" d="M500,150 C760,150 930,230 940,480 C950,730 840,915 520,915 C230,915 60,790 60,520 C60,270 240,150 500,150 Z"/>
+                    <path d="M500,150 C760,150 930,230 940,480 C950,730 840,915 520,915 C230,915 60,790 60,520 C60,270 240,150 500,150 Z" fill="url(#isle-sand)"/>
+                    <path class="isle-foam" d="M500,150 C760,150 930,230 940,480 C950,730 840,915 520,915 C230,915 60,790 60,520 C60,270 240,150 500,150 Z"/>
+                    <path d="M500,230 C700,225 850,300 860,490 C870,680 760,830 520,835 C300,840 150,730 145,520 C140,330 300,235 500,230 Z" fill="url(#isle-grass)"/>
+                    <path class="isle-trail" d="M500,250 L500,290 C400,295 300,300 270,310 L730,310 C840,312 840,428 790,430 L210,430 C150,432 150,548 190,550 L810,550 C860,552 860,668 790,670 L210,670 C150,672 150,788 280,790 L720,790 C760,792 770,830 740,860"/>
+                </svg>
+                <div class="isle-decor" id="isle-decor" aria-hidden="true"></div>
+                <div class="isle-objects" id="isle-objects"></div>
+                <div class="isle-sky" id="isle-sky" aria-hidden="true">
+                    <svg class="isle-birds" viewBox="0 0 80 30">
+                        <path d="M0 10 Q6 2 12 10 Q18 2 24 10"/><path d="M34 20 Q39 13 44 20 Q49 13 54 20"/><path d="M60 6 Q64 0 68 6 Q72 0 76 6"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="isle-hud">
+            <button type="button" class="isle-hud-btn" id="isle-exit">← Universe</button>
+            <div class="isle-hud-title">
+                <strong>Goal Island</strong>
+                <span class="bingo-progress-text"></span>
+            </div>
+            <div class="isle-hud-right">
+                <div class="bingo-views" role="group" aria-label="Choose a view">
+                    <button type="button" class="bingo-view-btn" data-view="island" aria-pressed="true">🏝️ Island</button>
+                    <button type="button" class="bingo-view-btn" data-view="board" aria-pressed="false">▦ Board</button>
+                </div>
+                <button type="button" class="bingo-reset">↺</button>
+            </div>
+        </div>
+
+        <div class="isle-hint" id="isle-hint">👆 Drag to explore &middot; tap an object to open it</div>
+        <button type="button" class="isle-map" id="isle-map" aria-label="Island map: tap to jump there">
+            <span class="isle-map-land"></span>
+            <span class="isle-map-view" id="isle-map-view"></span>
+        </button>
+
+        <div class="isle-card" id="isle-card" role="dialog" aria-labelledby="isle-card-text" aria-hidden="true">
+            <button type="button" class="isle-card-close" id="isle-card-close" aria-label="Close">×</button>
+            <div class="isle-card-icon"><img id="isle-card-img" src="" alt=""></div>
+            <div class="isle-card-cat" id="isle-card-cat"></div>
+            <p class="isle-card-text" id="isle-card-text"></p>
+            <div class="isle-card-rewards" id="isle-card-rewards"></div>
+            <button type="button" class="isle-card-btn" id="isle-card-btn"></button>
+        </div>
+    </div>
+
+    <!-- Board view -->
+    <div class="bingo-grid" id="bingo-grid" role="grid" aria-label="2027 bingo board"></div>
+
+    <div class="bingo-legend" id="bingo-legend"></div>
+    <div class="bingo-toast" id="bingo-toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById("bingo-2027");
+  if (!root) return;
+  var board = JSON.parse(root.getAttribute("data-board") || "{}");
+  var ART = root.getAttribute("data-art") || "/img/bingo/";
+  var goals = (board.goals || []).slice(0, 25);
+  var cats = board.categories || {};
+  var rw = board.rewards || {};
+  var KEY = "bingo-2027:done", VIEW_KEY = "bingo-2027:view";
+  var N = 5;
+  var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var lines = [];
+  for (var c = 0; c < N; c++) lines.push({ id: "c" + c, name: "Column " + (c + 1), reward: (rw.columns || [])[c], cells: [0, 1, 2, 3, 4].map(function (r) { return r * N + c; }) });
+  for (var r = 0; r < N; r++) lines.push({ id: "r" + r, name: "Row " + (r + 1), reward: (rw.rows || [])[r], cells: [0, 1, 2, 3, 4].map(function (c) { return r * N + c; }) });
+  lines.push({ id: "dl", name: "Diagonal", reward: rw.diagonal_top_left, cells: [0, 1, 2, 3, 4].map(function (i) { return i * N + i; }) });
+  lines.push({ id: "dr", name: "Diagonal", reward: rw.diagonal_top_right, cells: [0, 1, 2, 3, 4].map(function (i) { return i * N + (N - 1 - i); }) });
+  var lineById = {};
+  lines.forEach(function (l) { lineById[l.id] = l; });
+
+  function load() {
+    try { return new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) { return new Set(); }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(Array.from(done))); } catch (e) {}
+  }
+  var done = load();
+  var isDone = function (i) { return goals[i] && done.has(goals[i].text); };
+  var lineComplete = function (l) { return l.cells.every(isDone); };
+  var catOf = function (i) { return cats[(goals[i] || {}).cat] || {}; };
+  var iconOf = function (i) { var g = goals[i] || {}; return g.icon ? ART + g.icon + "_3d.png" : ""; };
+
+  // A category can have one `color` or a `colors` list (shown as equal stripes / a ring).
+  function paint(node, cat) {
+    var list = cat.colors || [cat.color || "#93a0b8"];
+    node.style.setProperty("--cat", list[0]);
+    if (list.length > 1) {
+      var step = 100 / list.length;
+      var stops = list.map(function (c, k) { return c + " " + (k * step) + "% " + ((k + 1) * step) + "%"; }).join(",");
+      node.style.setProperty("--stripe", "linear-gradient(90deg," + stops + ")");
+      node.style.setProperty("--ring", "conic-gradient(" + stops + ")");
+      node.classList.add("is-multi");
+    }
+  }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function img(src, cls) {
+    var e = el("img", cls);
+    e.src = src; e.alt = ""; e.loading = "lazy"; e.draggable = false;
+    return e;
+  }
+
+  /* ---------- Board view ---------- */
+  var grid = document.getElementById("bingo-grid");
+  var tiles = [], rewardEls = {};
+
+  function rewardCell(lineId, kind) {
+    var l = lineById[lineId];
+    var b = el("div", "bingo-reward bingo-reward--" + kind);
+    b.tabIndex = 0;
+    b.appendChild(el("span", "bingo-reward-label", kind === "corner" ? "Diagonal" : kind === "col" ? "Column" : "Row"));
+    b.appendChild(el("span", "bingo-reward-text", l.reward || "Reward"));
+    b.appendChild(el("span", "bingo-reward-state"));
+    var hl = function (on) { l.cells.forEach(function (i) { tiles[i].classList.toggle("is-hl", on); }); };
+    b.addEventListener("mouseenter", function () { hl(true); });
+    b.addEventListener("mouseleave", function () { hl(false); });
+    b.addEventListener("focus", function () { hl(true); });
+    b.addEventListener("blur", function () { hl(false); });
+    rewardEls[lineId] = b;
+    return b;
+  }
+
+  // Row 0: top-left diagonal, 5 column rewards, top-right diagonal.
+  grid.appendChild(rewardCell("dl", "corner"));
+  for (var c2 = 0; c2 < N; c2++) grid.appendChild(rewardCell("c" + c2, "col"));
+  grid.appendChild(rewardCell("dr", "corner"));
+  // Rows 1-5: empty gutter, 5 goals, row reward.
+  for (var r2 = 0; r2 < N; r2++) {
+    grid.appendChild(el("div", "bingo-gutter"));
+    for (var c3 = 0; c3 < N; c3++) {
+      var i = r2 * N + c3, g = goals[i] || { text: "—", cat: "" }, cat = catOf(i);
+      var t = el("button", "bingo-tile");
+      t.type = "button";
+      t.style.setProperty("--i", i);
+      paint(t, cat);
+      var catEl = el("span", "bingo-tile-cat");
+      catEl.appendChild(el("span", "bingo-tile-emoji", cat.emoji || ""));
+      catEl.appendChild(el("span", "bingo-tile-label", cat.label || ""));
+      t.appendChild(catEl);
+      if (iconOf(i)) t.appendChild(img(iconOf(i), "bingo-tile-icon"));
+      t.appendChild(el("span", "bingo-tile-text", g.text));
+      t.appendChild(el("span", "bingo-tile-check", "✓"));
+      t.title = g.text;
+      (function (idx) { t.addEventListener("click", function () { toggle(idx, t); }); })(i);
+      tiles.push(t);
+      grid.appendChild(t);
+    }
+    grid.appendChild(rewardCell("r" + r2, "row"));
+  }
+
+  var legend = document.getElementById("bingo-legend");
+  Object.keys(cats).forEach(function (k) {
+    var chip = el("span", "bingo-chip", (cats[k].emoji || "") + " " + cats[k].label);
+    paint(chip, cats[k]);
+    legend.appendChild(chip);
+  });
+
+  /* ---------- Island view: a 2 x 2-screen world ---------- */
+  // Goals stand along a winding sandy trail, one board row per trail row (positions are % of the world).
+  var ROW_Y = [31, 43, 55, 67, 79];
+  var ROW_X = [[27, 38.5, 50, 61.5, 73], [21, 35.5, 50, 64.5, 79], [19, 34.5, 50, 65.5, 81], [21, 35.5, 50, 64.5, 79], [28, 39, 50, 61, 72]];
+  var stage = document.getElementById("isle-stage");
+  var scroller = document.getElementById("isle-scroll");
+  var isle = document.getElementById("isle");
+  var objWrap = document.getElementById("isle-objects");
+  var objs = [];
+
+  // Scenery: [image, x%, y%, width in object units, animation, delay]
+  var DECOR = [
+    ["sun", 94, 9, 2.4, "sun"], ["volcano", 8, 11, 2.6, ""], ["rock", 13, 12.5, .8, ""], ["spouting_whale", 80, 7, 2, "bob", "-2s"],
+    ["hut", 50, 25, 2.2, ""], ["palm_tree", 34, 23, 1.8, "sway", "-1s"], ["palm_tree", 67, 22, 2, "sway", "-2.4s"],
+    ["parrot", 70.5, 15.5, .8, "peck", "-1s"], ["pineapple", 43, 25, .7, ""], ["seedling", 58, 25.5, .5, ""],
+    ["palm_tree", 11, 44, 2.6, "sway", "-.5s"], ["palm_tree", 89, 47, 2.4, "sway", "-3s"], ["coconut", 13.5, 47, .55, ""],
+    ["hibiscus", 28.5, 37, .55, ""], ["hibiscus", 72.5, 61, .55, ""], ["hibiscus", 43, 73, .5, ""], ["seedling", 57, 49, .5, ""],
+    ["seedling", 27, 61, .5, ""], ["hibiscus", 57.5, 37, .5, ""], ["rock", 90.5, 62, .7, ""], ["seedling", 73, 73, .5, ""],
+    ["butterfly", 40, 47, .55, "flutter"], ["butterfly", 60, 71, .5, "flutter", "-6s"],
+    ["palm_tree", 14, 74, 2.2, "sway", "-1.7s"], ["palm_tree", 86, 76, 2.6, "sway", "-.9s"], ["flamingo", 8.5, 82, 1.5, "peck", "-2s"],
+    ["umbrella_on_ground", 78, 88, 1.5, ""], ["tropical_drink", 82.5, 88.5, .6, ""], ["spiral_shell", 33, 89, .45, ""],
+    ["spiral_shell", 66, 89.5, .4, ""], ["crab", 40, 90.5, .6, "walk"], ["coconut", 22, 87, .5, ""],
+    ["dolphin", 4, 36, 1.5, "jump"], ["dolphin", 93, 30, 1.3, "jump", "-3.5s"], ["turtle", 93, 93, 1.3, "bob", "-1s"],
+    ["tropical_fish", 5, 62, .8, "swim"], ["fish", 94, 70, .6, "swim", "-4s"], ["tropical_fish", 60, 97, .7, "swim", "-2s"],
+    ["coral", 4, 94, 1.2, ""], ["coral", 97, 52, .9, ""], ["water_wave", 28, 97.5, .9, "bob"],
+    ["sailboat", 0, 5, 1.4, "sail", "-25s"], ["sailboat", 0, 98, 1.2, "sail", "-60s"],
+    ["cloud", 0, 4, 2.2, "drift", "-10s"], ["cloud", 0, 15, 1.6, "drift", "-48s"], ["cloud", 0, 60, 1.8, "drift", "-30s"], ["cloud", 0, 94, 1.5, "drift", "-70s"]
+  ];
+  var decorWrap = document.getElementById("isle-decor");
+  DECOR.forEach(function (d, k) {
+    var im = img(ART + d[0] + "_3d.png", "isle-deco" + (d[4] ? " " + d[4] : ""));
+    im.style.left = d[1] + "%"; im.style.top = d[2] + "%";
+    im.style.setProperty("--w", d[3]);
+    if (d[5]) im.style.setProperty("--d", d[5]);
+    if (d[4] === "drift") { im.style.setProperty("--t", (70 + k % 4 * 20) + "s"); im.style.zIndex = 50; }
+    if (d[4] !== "drift") im.style.zIndex = Math.round(d[2]) < 31 ? 9 : 10 + Math.floor((d[2] - 31) / 12) + (d[2] > 79 ? 1 : 0);
+    decorWrap.appendChild(im);
+  });
+  // ripples and sparkles out on the water
+  [[6, 20], [20, 8], [38, 5], [62, 4], [88, 18], [96, 40], [3, 52], [95, 84], [72, 96], [12, 97], [46, 98], [3, 72]].forEach(function (p, k) {
+    var r = el("span", k % 3 ? "isle-ripple" : "isle-sparkle");
+    r.style.left = p[0] + "%"; r.style.top = p[1] + "%"; r.style.setProperty("--d", (-k * .7) + "s");
+    decorWrap.appendChild(r);
+  });
+
+  goals.forEach(function (g, i) {
+    var row = Math.floor(i / N), col = i % N;
+    var o = el("button", "isle-obj");
+    o.type = "button";
+    o.style.left = ROW_X[row][col] + "%";
+    o.style.top = (ROW_Y[row] + ((i * 7) % 3 - 1) * .6) + "%";
+    o.style.setProperty("--s", (0.94 + row * 0.03).toFixed(2));
+    o.style.setProperty("--z", 10 + row);
+    o.style.setProperty("--d", (-(i * 0.37) % 3.2).toFixed(2) + "s");
+    o.setAttribute("aria-haspopup", "dialog");
+    if (col === 0) o.classList.add("tag-left"); else if (col === N - 1) o.classList.add("tag-right");
+    paint(o, catOf(i));
+    var float = el("span", "isle-obj-float");
+    var bubble = el("span", "isle-obj-bubble");
+    if (goals[i].icon) bubble.setAttribute("data-model", goals[i].icon);
+    if (iconOf(i)) bubble.appendChild(img(iconOf(i), "isle-obj-icon"));
+    else bubble.appendChild(el("span", "isle-obj-emoji", catOf(i).emoji || "⭐"));
+    float.appendChild(bubble);
+    float.appendChild(el("span", "isle-obj-check", "✓"));
+    o.appendChild(el("span", "isle-obj-tag", g.text));
+    o.appendChild(float);
+    o.appendChild(el("span", "isle-obj-shadow"));
+    o.addEventListener("click", function (e) { e.stopPropagation(); if (!dragMoved) openCard(i); });
+    objs.push(o);
+    objWrap.appendChild(o);
+  });
+
+  /* roaming: drag with the mouse, swipe on touch, arrow keys / WASD, or tap the mini-map */
+  var dragMoved = false, drag = null, hint = document.getElementById("isle-hint");
+  function hideHint() { hint.classList.add("is-gone"); }
+  scroller.addEventListener("pointerdown", function (e) {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    drag = { x: e.clientX, y: e.clientY, l: scroller.scrollLeft, t: scroller.scrollTop, vx: 0, vy: 0, px: e.clientX, py: e.clientY, pt: performance.now() };
+    dragMoved = false;
+  });
+  window.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!dragMoved && Math.abs(dx) + Math.abs(dy) > 6) { dragMoved = true; scroller.classList.add("is-dragging"); hideHint(); }
+    if (!dragMoved) return;
+    scroller.scrollLeft = drag.l - dx; scroller.scrollTop = drag.t - dy;
+    var now = performance.now(), dt = Math.max(now - drag.pt, 1);
+    drag.vx = (e.clientX - drag.px) / dt; drag.vy = (e.clientY - drag.py) / dt;
+    drag.px = e.clientX; drag.py = e.clientY; drag.pt = now;
+  });
+  window.addEventListener("pointerup", function () {
+    if (!drag) return;
+    var vx = drag.vx * 16, vy = drag.vy * 16, moved = dragMoved;
+    drag = null;
+    scroller.classList.remove("is-dragging");
+    setTimeout(function () { dragMoved = false; }, 0);
+    if (!moved || calm) return;
+    (function glide() {                                     // a little momentum after letting go
+      if (Math.abs(vx) + Math.abs(vy) < .5) return;
+      scroller.scrollLeft -= vx; scroller.scrollTop -= vy; vx *= .92; vy *= .92;
+      requestAnimationFrame(glide);
+    })();
+  });
+  scroller.addEventListener("keydown", function (e) {
+    var k = e.key, sx = scroller.clientWidth * .45, sy = scroller.clientHeight * .45, dx = 0, dy = 0;
+    if (k === "ArrowLeft" || k === "a") dx = -sx; else if (k === "ArrowRight" || k === "d") dx = sx;
+    else if (k === "ArrowUp" || k === "w") dy = -sy; else if (k === "ArrowDown" || k === "s") dy = sy;
+    else return;
+    if (e.target.closest && e.target.closest(".isle-card")) return;
+    e.preventDefault(); hideHint();
+    scroller.scrollBy({ left: dx, top: dy, behavior: calm ? "auto" : "smooth" });
+  });
+  scroller.addEventListener("wheel", hideHint, { passive: true });
+  scroller.addEventListener("touchmove", hideHint, { passive: true });
+
+  var map = document.getElementById("isle-map"), mapView = document.getElementById("isle-map-view"), mapDots = [];
+  goals.forEach(function (g, i) {
+    var dot = el("span", "isle-map-dot");
+    dot.style.left = objs[i].style.left; dot.style.top = (parseFloat(objs[i].style.top) - 3) + "%";
+    paint(dot, catOf(i));
+    map.appendChild(dot); mapDots.push(dot);
+  });
+  function syncMap() {
+    var W = scroller.scrollWidth || 1, H = scroller.scrollHeight || 1;
+    map.style.setProperty("--ar", (scroller.clientWidth / Math.max(scroller.clientHeight, 1)).toFixed(3));
+    mapView.style.left = (scroller.scrollLeft / W * 100) + "%";
+    mapView.style.top = (scroller.scrollTop / H * 100) + "%";
+    mapView.style.width = (scroller.clientWidth / W * 100) + "%";
+    mapView.style.height = (scroller.clientHeight / H * 100) + "%";
+  }
+  function lookAt(fx, fy, smooth) {
+    scroller.scrollTo({ left: fx * scroller.scrollWidth - scroller.clientWidth / 2, top: fy * scroller.scrollHeight - scroller.clientHeight / 2,
+      behavior: smooth && !calm ? "smooth" : "auto" });
+  }
+  map.addEventListener("click", function (e) {
+    var r = map.getBoundingClientRect();
+    hideHint();
+    lookAt((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, true);
+  });
+  scroller.addEventListener("scroll", syncMap, { passive: true });
+  window.addEventListener("resize", syncMap);
+
+  document.getElementById("isle-exit").addEventListener("click", function () {
+    var back = document.querySelector("#planet-panel .panel-back");
+    if (back && root.closest("#planet-panel")) back.click();
+    else location.href = "{{ '/' | relative_url }}";
+  });
+  if (!root.closest("#planet-panel")) document.getElementById("isle-exit").textContent = "← Home";
+
+  var card = document.getElementById("isle-card"), cardIdx = -1;
+  var cardBtn = document.getElementById("isle-card-btn");
+
+  function fillCard() {
+    var i = cardIdx, g = goals[i], cat = catOf(i), d = isDone(i);
+    card.style.removeProperty("--ring");
+    card.classList.remove("is-multi");
+    paint(card, cat);
+    card.classList.toggle("is-done", d);
+    var im = document.getElementById("isle-card-img");
+    im.src = iconOf(i); im.style.display = iconOf(i) ? "" : "none";
+    document.getElementById("isle-card-cat").textContent = (cat.emoji || "") + " " + (cat.label || "");
+    document.getElementById("isle-card-text").textContent = g.text;
+    var box = document.getElementById("isle-card-rewards");
+    box.innerHTML = "";
+    box.appendChild(el("span", "isle-card-rewards-label", "Counts toward"));
+    lines.filter(function (l) { return l.cells.indexOf(i) >= 0; }).forEach(function (l) {
+      var on = lineComplete(l);
+      var chip = el("span", "isle-card-reward" + (on ? " is-unlocked" : ""), (on ? "" : "🔒 ") + (l.reward || l.name));
+      chip.title = l.name;
+      box.appendChild(chip);
+    });
+    cardBtn.textContent = d ? "↺ Not done yet" : "✓ Mark as done";
+    cardBtn.classList.toggle("is-undo", d);
+  }
+  function openCard(i) {
+    cardIdx = i;
+    objs.forEach(function (o, k) { o.classList.toggle("is-active", k === i); });
+    fillCard();
+    card.classList.add("open");
+    card.setAttribute("aria-hidden", "false");
+    cardBtn.focus({ preventScroll: true });
+  }
+  function closeCard() {
+    if (cardIdx < 0) return;
+    var o = objs[cardIdx];
+    cardIdx = -1;
+    card.classList.remove("open");
+    card.setAttribute("aria-hidden", "true");
+    objs.forEach(function (x) { x.classList.remove("is-active"); });
+    if (o) o.focus({ preventScroll: true });
+  }
+  cardBtn.addEventListener("click", function () {
+    if (cardIdx < 0) return;
+    toggle(cardIdx, objs[cardIdx]);
+    fillCard();
+  });
+  document.getElementById("isle-card-close").addEventListener("click", closeCard);
+  isle.addEventListener("click", function () { if (!dragMoved) closeCard(); });
+  card.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { e.stopPropagation(); closeCard(); }
+  });
+
+  // Little burst of coloured bubbles when a goal gets done.
+  var BURST = ["#22d3ee", "#2dd4bf", "#fde047", "#fb923c", "#f472b6", "#ffffff", "#38bdf8"];
+  function burst(node) {
+    if (calm || !node) return;
+    for (var k = 0; k < 14; k++) {
+      var a = (k / 14) * Math.PI * 2 + Math.random() * 0.4, dist = 1.1 + Math.random() * 0.9;
+      var dot = el("span", "bingo-burst");
+      dot.style.setProperty("--dx", (Math.cos(a) * dist).toFixed(2) + "em");
+      dot.style.setProperty("--dy", (Math.sin(a) * dist - 0.4).toFixed(2) + "em");
+      dot.style.setProperty("--c", BURST[k % BURST.length]);
+      node.appendChild(dot);
+      setTimeout(function (d) { return function () { d.remove(); }; }(dot), 950);
+    }
+  }
+
+  /* ---------- Shared state ---------- */
+  var toastEl = document.getElementById("bingo-toast"), toastTimer;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 3200);
+  }
+
+  function render(celebrate) {
+    tiles.forEach(function (t, i) {
+      var d = isDone(i);
+      t.classList.toggle("is-done", d);
+      t.setAttribute("aria-pressed", d ? "true" : "false");
+    });
+    objs.forEach(function (o, i) {
+      var d = isDone(i);
+      o.classList.toggle("is-done", d);
+      o.setAttribute("aria-label", goals[i].text + (d ? " (done)" : ""));
+    });
+    var bingos = 0;
+    lines.forEach(function (l) {
+      var on = lineComplete(l), b = rewardEls[l.id], was = b.classList.contains("is-unlocked");
+      if (on) bingos++;
+      b.classList.toggle("is-unlocked", on);
+      b.querySelector(".bingo-reward-state").textContent = on ? "Unlocked!" : "🔒";
+      if (on && !was && celebrate) {
+        b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+        toast("BINGO! Reward unlocked: " + (l.reward || ""));
+      }
+    });
+    var n = goals.filter(function (_, i) { return isDone(i); }).length;
+    root.querySelectorAll(".bingo-progress-text").forEach(function (t) {
+      t.innerHTML = "<strong>" + n + "</strong> / 25 goals &middot; <strong>" + bingos + "</strong> / 12 bingos";
+    });
+    mapDots.forEach(function (d, i) { d.classList.toggle("is-done", isDone(i)); });
+    document.getElementById("bingo-progress-fill").style.width = (n / 25 * 100) + "%";
+  }
+
+  function toggle(i, node) {
+    var text = goals[i] && goals[i].text;
+    if (!text) return;
+    if (done.has(text)) done.delete(text); else { done.add(text); burst(node); }
+    save();
+    render(true);
+  }
+
+  root.querySelectorAll(".bingo-reset").forEach(function (btn) {
+    btn.title = "Reset the board";
+    btn.addEventListener("click", function () {
+      if (!confirm("Reset the whole 2027 board? This un-ticks every goal.")) return;
+      done = new Set();
+      save();
+      render(false);
+      if (cardIdx >= 0) fillCard();
+    });
+  });
+
+  /* ---------- View toggle ---------- */
+  var viewBtns = root.querySelectorAll(".bingo-view-btn");
+  var firstLook = true;
+  function setView(v, remember) {
+    root.setAttribute("data-view", v);
+    viewBtns.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-view") === v ? "true" : "false"); });
+    if (v !== "island") closeCard();
+    if (v === "island") requestAnimationFrame(function () {
+      if (firstLook) { lookAt(.5, .42, false); firstLook = false; }   // land in the middle of the island
+      syncMap();
+      scroller.focus({ preventScroll: true });
+    });
+    if (remember) try { localStorage.setItem(VIEW_KEY, v); } catch (e) {}
+  }
+  viewBtns.forEach(function (b) {
+    b.addEventListener("click", function () { setView(b.getAttribute("data-view"), true); });
+  });
+
+  var savedView = "island";
+  try { savedView = localStorage.getItem(VIEW_KEY) === "board" ? "board" : "island"; } catch (e) {}
+  setView(savedView, false);
+  render(false);
+})();
+</script>
+<script src="{{ '/assets/bingo-say.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+<script src="{{ '/assets/bingo3d.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
