@@ -1,0 +1,68 @@
+# 2027 Bingo board — edit freely.
+# - `goals` must have exactly 25 entries; they fill the board left→right, top→bottom.
+# - `cat` must match a key under `categories`.
+# - Progress is saved per goal text, so renaming a goal un-ticks it.
+# - `icon` is a 3D picture in img/bingo/ (name without _3d.png). Free icons: github.com/microsoft/fluentui-emoji
+
+categories:
+  fitness:  { label: Fitness,      emoji: "🏃‍♀️", color: "#5eead4" }
+  health:   { label: Health,       emoji: "🌿", color: "#34d399" }
+  career:   { label: Career,       emoji: "💼", color: "#7c8cff" }
+  finance:  { label: Finance,      emoji: "💰", color: "#facc15" }
+  business: { label: Business,     emoji: "🚀", color: "#fb923c" }
+  art:      { label: Art,          emoji: "🎨", color: "#f472b6" }
+  writing:  { label: Writing,      emoji: "✍️", color: "#c084fc" }
+  reading:  { label: Reading,      emoji: "📚", color: "#f6b73c" }
+  travel:   { label: Travel,       emoji: "✈️", color: "#38bdf8" }
+  comfort:  { label: Comfort zone, emoji: "🦋", color: "#ef4444" }
+  work:     { label: Work,         emoji: "⭐", colors: ["#ef4444", "#facc15", "#3b82f6", "#22c55e"] }   # red · yellow · blue · green
+
+goals:
+  # Listed left → right, top → bottom (5 per row). Work sits in the centre square.
+  # Row 1
+  - { text: "Travel to Scotland",                         cat: travel,   icon: castle }
+  - { text: "Run a 10-minute mile (or faster)",           cat: fitness,  icon: running_shoe }
+  - { text: "Save $X",                                    cat: finance,  icon: money_bag }   # put the real amount in place of X
+  - { text: "Finish the draft of my novel",               cat: writing,  icon: scroll }
+  - { text: "Network with someone outside Microsoft",     cat: career,   icon: handshake }
+  # Row 2
+  - { text: "Pitch my goal app",                          cat: business, icon: mobile_phone }
+  - { text: "Read 20 books",                              cat: reading,  icon: books }
+  - { text: "Weigh in at 159 lbs",                        cat: health,   icon: balance_scale }
+  - { text: "Make my Mini Doodz page",                    cat: art,      icon: crayon }
+  - { text: "Go viral on TikTok (500K+ views)",           cat: comfort,  icon: fire }
+  # Row 3
+  - { text: "Do a split",                                 cat: fitness,  icon: ballet_shoes }
+  - { text: "Patent my work",                             cat: career,   icon: light_bulb }
+  - { text: "Work",                                       cat: work,     icon: glowing_star }
+  - { text: "Invest $X",                                  cat: finance,  icon: chart_increasing }   # put the real amount in place of X
+  - { text: "Find a dermatologist",                       cat: health,   icon: lotion_bottle }
+  # Row 4
+  - { text: "Make a 3 ft × 2 ft glass painting",          cat: art,      icon: framed_picture }
+  - { text: "Find a vision doctor in Washington",         cat: health,   icon: glasses }
+  - { text: "Get 10 paying customers for my resume website", cat: business, icon: shopping_bags }
+  - { text: "Travel to the Philippines",                  cat: travel,   icon: airplane }
+  - { text: "Visible abs",                                cat: fitness,  icon: flexed_biceps }
+  # Row 5
+  - { text: "Move to a new house",                        cat: finance,  icon: house }
+  - { text: "Build a robot that helps with goals & motivation", cat: business, icon: robot }
+  - { text: "Network with someone 3 levels above me 🙂",  cat: career,   icon: necktie }
+  - { text: "Lower screen time to a 1.5-hour daily average (max)", cat: health, icon: hourglass_done }
+  - { text: "Run a 10K",                                  cat: fitness,  icon: sports_medal }
+
+# A reward unlocks when its whole line is complete.
+rewards:
+  columns:          # shown along the top, one per column (left → right)
+    - "🧖‍♀️ Spa day"
+    - "👟 New running shoes"
+    - "🍣 Omakase dinner"
+    - "🎶 Concert tickets"
+    - "📖 Bookstore haul"
+  rows:             # shown down the right side, one per row (top → bottom)
+    - "🏝️ Weekend getaway"
+    - "🖌️ Art-supply splurge"
+    - "💆‍♀️ Massage"
+    - "🪴 New plant baby"
+    - "👩‍🍳 Cooking class"
+  diagonal_top_left:  "🎈 Hot-air balloon ride"   # top-left → bottom-right diagonal
+  diagonal_top_right: "🏕️ Cabin weekend"          # bottom-left → top-right diagonal

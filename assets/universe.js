@@ -17,6 +17,7 @@ const SECTIONS = [
   { id: "publications", name: "Publications", kick: "Research",        style: "neon",   colA: 0x34d399, colB: 0x10b981, size: 1.6, dist: 54, speed: 0.44, spin: 0.03, path: "/publications/", orb: ["#9df3cf", "#34d399", "#10b981", "rgba(52,211,153,.55)"] },
   { id: "teaching",     name: "Teaching",     kick: "Sharing it",      style: "neon",   colA: 0xff7a4d, colB: 0xef4444, size: 1.7, dist: 64, speed: 0.34, spin: 0.026, path: "/teaching/",    orb: ["#ffb499", "#ff7a4d", "#ef4444", "rgba(239,68,68,.5)"] },
   { id: "contact",      name: "Contact",      kick: "Say hello",       style: "neon",   colA: 0xff5ea8, colB: 0x22d3ee, size: 1.5, dist: 74, speed: 0.26, spin: 0.03, path: "/contact/",      orb: ["#ff9ccb", "#ff5ea8", "#22d3ee", "rgba(255,94,168,.5)"] },
+  { id: "bingo",        name: "2027 Bingo",   kick: "Goals for the year", style: "water", colA: 0x22d3ee, colB: 0x7dd3fc, size: 1.8, dist: 80, speed: 0.22, spin: 0.032, path: "/bingo-2027/", orb: ["#bae6fd", "#38bdf8", "#2dd4bf", "rgba(56,189,248,.55)"] },
   { id: "earth",        name: "Earth · Travels", kick: "Where I roam", style: "earth",  colA: 0x2b6cb0, colB: 0x38a169, size: 1.9, dist: 86, speed: 0.19, spin: 0.03, path: "/earth/", link: true, orb: ["#a7d8ff", "#2b6cb0", "#38a169", "rgba(79,195,255,.55)"] },
 ];
 
@@ -138,6 +139,16 @@ if (canvas) {
           if (n < 0.5) { const t = n / 0.5; r = lerp(8, 38, t); g = lerp(26, 108, t); b = lerp(72, 166, t); }
           else { const t = (n - 0.5) / 0.5; r = lerp(30, 128, t); g = lerp(96, 116, t); b = lerp(42, 60, t); }
           if (polar > 0.55) { const w = (polar - 0.55) / 0.45; r = lerp(r, 238, w); g = lerp(g, 244, w); b = lerp(b, 250, w); }
+        } else if (sec.style === "water") { // tropical ocean: turquoise shallows, deep blue, a few sandy islands
+          const n = fbm(u * 4, lat * 4, 6); elev = n;
+          const foam = Math.pow(fbm(u * 14 + 7, lat * 14, 3), 4);
+          if (n < 0.6) {
+            const t = Math.pow(n / 0.6, 1.4);
+            r = lerp(10, 45, t); g = lerp(92, 212, t); b = lerp(186, 226, t);
+            r = Math.min(255, r + foam * 220); g = Math.min(255, g + foam * 160); b = Math.min(255, b + foam * 90);
+          } else if (n < 0.64) { r = 110; g = 231; b = 218; }        // bright lagoon ring
+          else if (n < 0.67) { r = 253; g = 230; b = 160; }          // sandy beach
+          else { const t = Math.min(1, (n - 0.67) / 0.12); r = lerp(74, 22, t); g = lerp(222, 163, t); b = lerp(128, 74, t); }
         } else if (sec.style === "tiedye") {
           const warp = fbm(u * 3 + 5, lat * 3, 4) * 2.2;
           const s1 = 0.5 + 0.5 * Math.sin(u * 8 + warp * 3 + lat * 4);
@@ -184,7 +195,7 @@ if (canvas) {
       hit.add(inner, wire, pts);
     } else {
       const tex = makeTexture(sec);
-      const emissiveIntensity = sec.style === "earth" ? 0.05 : 0.12;
+      const emissiveIntensity = sec.style === "earth" ? 0.05 : sec.style === "water" ? 0.2 : 0.12;
       hit = new THREE.Mesh(
         new THREE.SphereGeometry(sec.size, 96, 96),
         new THREE.MeshStandardMaterial({ map: tex.map, bumpMap: tex.bump, bumpScale: 0.09, emissive: sec.colA, emissiveMap: tex.map, emissiveIntensity, roughness: 0.94, metalness: 0.0 })
@@ -293,6 +304,7 @@ if (canvas) {
   const panelBody = document.getElementById("panel-body");
 
   function loadContent(sec) {
+    panel.dataset.planet = sec.id;        // lets a planet theme its own panel (e.g. the bright Bingo page)
     panelKick.textContent = sec.kick;
     panelTitle.textContent = sec.name;
     panelBody.innerHTML = '<div class="feed-loading"><span class="feed-spinner"></span>Loading…</div>';
