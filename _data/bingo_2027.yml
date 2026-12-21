@@ -28,7 +28,7 @@ goals:
   # Row 2
   - { text: "Pitch my goal app",                          cat: business, icon: mobile_phone }
   - { text: "Read 20 books",                              cat: reading,  icon: books }
-  - { text: "Weigh in at 159 lbs",                        cat: health,   icon: balance_scale }
+  - { text: "Weigh in at X lbs",                          cat: health,   icon: balance_scale }
   - { text: "Make my Mini Doodz page",                    cat: art,      icon: crayon }
   - { text: "Go viral on TikTok (500K+ views)",           cat: comfort,  icon: fire }
   # Row 3
@@ -42,7 +42,7 @@ goals:
   - { text: "Find a vision doctor in Washington",         cat: health,   icon: glasses }
   - { text: "Get 10 paying customers for my resume website", cat: business, icon: shopping_bags }
   - { text: "Travel to the Philippines",                  cat: travel,   icon: airplane }
-  - { text: "Visible abs",                                cat: fitness,  icon: flexed_biceps }
+  - { text: "Master a calisthenics hold",                 cat: fitness,  icon: flexed_biceps }
   # Row 5
   - { text: "Move to a new house",                        cat: finance,  icon: house }
   - { text: "Build a robot that helps with goals & motivation", cat: business, icon: robot }
