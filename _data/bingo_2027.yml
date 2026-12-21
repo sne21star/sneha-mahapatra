@@ -51,18 +51,19 @@ goals:
   - { text: "Run a 10K",                                  cat: fitness,  icon: sports_medal }
 
 # A reward unlocks when its whole line is complete.
+# To change a reward, edit its text below: one emoji, a space, then the name.
 rewards:
   columns:          # shown along the top, one per column (left → right)
     - "🧖‍♀️ Spa day"
-    - "👟 New running shoes"
-    - "🍣 Omakase dinner"
-    - "🎶 Concert tickets"
-    - "📖 Bookstore haul"
+    - "🍽️ Fancy restaurant"
+    - "📚 Book haul"
+    - "🧱 LEGO set"
+    - "🎧 New electronic"
   rows:             # shown down the right side, one per row (top → bottom)
     - "🏝️ Weekend getaway"
-    - "🖌️ Art-supply splurge"
-    - "💆‍♀️ Massage"
-    - "🪴 New plant baby"
-    - "👩‍🍳 Cooking class"
-  diagonal_top_left:  "🎈 Hot-air balloon ride"   # top-left → bottom-right diagonal
-  diagonal_top_right: "🏕️ Cabin weekend"          # bottom-left → top-right diagonal
+    - "💎 Jewelry piece"
+    - "🛍️ Themed haul"
+    - "🐠 Fish"
+    - "📝 Kindle Scribe"
+  diagonal_top_left:  "🪂 Skydiving"               # top-left → bottom-right diagonal
+  diagonal_top_right: "✈️ First-class ticket fund"  # bottom-left → top-right diagonal

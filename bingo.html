@@ -141,6 +141,10 @@ permalink: /bingo-2027/
   lines.push({ id: "dr", name: "Diagonal ↙", reward: rw.diagonal_top_right, cells: [0, 1, 2, 3, 4].map(function (i) { return i * N + (N - 1 - i); }) });
   var lineById = {};
   lines.forEach(function (l) { lineById[l.id] = l; });
+  // rewards can be renamed from the Treasure map; those edits live in this browser only
+  var REWARD_KEY = "bingo-2027:rewards", rewardEdits = {};
+  try { rewardEdits = JSON.parse(localStorage.getItem(REWARD_KEY) || "{}") || {}; } catch (e) {}
+  lines.forEach(function (l) { l.base = l.reward; if (rewardEdits[l.id]) l.reward = rewardEdits[l.id]; });
 
   function load() {
     try { return new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) { return new Set(); }
@@ -326,16 +330,17 @@ permalink: /bingo-2027/
     var art = el("span", "isle-chest-art");
     art.setAttribute("data-chest", l.id); art.setAttribute("data-state", "locked");
     art.appendChild(el("span", "isle-chest-emoji", "🧰"));
-    var lab = el("span", "isle-chest-label");
-    lab.appendChild(el("span", "isle-chest-prize", parts[0]));
+    var lab = el("span", "isle-chest-label"), prize = el("span", "isle-chest-prize", parts[0]);
+    lab.appendChild(prize);
     var count = el("span", "isle-chest-count", "0/5");
     lab.appendChild(count);
-    b.appendChild(el("span", "isle-chest-tag", parts[1] + " · " + l.name));
+    var tag = el("span", "isle-chest-tag", parts[1] + " · " + l.name);
+    b.appendChild(tag);
     b.appendChild(art);
     b.appendChild(el("span", "isle-chest-shadow"));
     b.appendChild(lab);
     b.addEventListener("click", function (e) { e.stopPropagation(); if (!dragMoved) openChest(l.id); });
-    chests[l.id] = { btn: b, art: art, count: count };
+    chests[l.id] = { btn: b, art: art, count: count, prize: prize, tag: tag };
     objWrap.appendChild(b);
   });
 
@@ -559,8 +564,42 @@ permalink: /bingo-2027/
       b.appendChild(el("span", "isle-treasure-n", open ? "✓" : n + "/5"));
       b.addEventListener("click", function () { closeTreasure(); goChest(l.id); });
       li.appendChild(b);
+      var ed = el("button", "isle-treasure-edit", "✏️");
+      ed.type = "button"; ed.title = "Rename reward"; ed.setAttribute("aria-label", "Rename " + parts[1]);
+      ed.addEventListener("click", function (e) { e.stopPropagation(); editReward(li, l); });
+      li.appendChild(ed);
       tList.appendChild(li);
     });
+  }
+  function editReward(li, l) {
+    li.innerHTML = ""; li.className = "isle-treasure-item is-editing";
+    var form = el("form", "isle-treasure-form");
+    var inp = el("input"); inp.type = "text"; inp.value = l.reward || ""; inp.maxLength = 60;
+    inp.setAttribute("aria-label", l.name + " reward (emoji, space, name)");
+    var row = el("span", "isle-treasure-form-row");
+    var ok = el("button", "is-save", "Save"); ok.type = "submit";
+    var reset = el("button", null, "Reset"); reset.type = "button"; reset.title = "Back to: " + (l.base || "");
+    var cancel = el("button", null, "Cancel"); cancel.type = "button";
+    row.appendChild(ok); if (rewardEdits[l.id]) row.appendChild(reset); row.appendChild(cancel);
+    form.appendChild(el("small", null, l.name + " · emoji, space, then the name"));
+    form.appendChild(inp); form.appendChild(row);
+    form.addEventListener("submit", function (e) { e.preventDefault(); setReward(l, inp.value.trim()); fillTreasure(); });
+    reset.addEventListener("click", function () { setReward(l, ""); fillTreasure(); });
+    cancel.addEventListener("click", fillTreasure);
+    inp.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Escape") fillTreasure(); });
+    li.appendChild(form);
+    inp.focus(); inp.select();
+  }
+  function setReward(l, text) {
+    if (!text || text === l.base) { delete rewardEdits[l.id]; l.reward = l.base; }
+    else { rewardEdits[l.id] = text; l.reward = text; }
+    try { localStorage.setItem(REWARD_KEY, JSON.stringify(rewardEdits)); } catch (e) {}
+    var parts = splitReward(l.reward);
+    rewardEls[l.id].querySelector(".bingo-reward-text").textContent = l.reward || "Reward";
+    chests[l.id].prize.textContent = parts[0];
+    chests[l.id].tag.textContent = parts[1] + " · " + l.name;
+    render(false);
+    refillCard();
   }
   function openTreasure() {
     closeCard();
