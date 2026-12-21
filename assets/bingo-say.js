@@ -79,7 +79,7 @@
         "Celebrate non-scale wins!", "Protein is your pal 🍳", "Walk after dinner? 🚶‍♀️", "Listen to your body", "Healthy & happy 💚",
         "Fuel, don't restrict", "One good meal at a time", "Feel good from the inside out", "You're glowing already ✨", "Slow progress is still progress"],
       act: ["drink 8 glasses of water", "take a 20-min walk", "add veggies to lunch", "meal-prep for tomorrow", "sleep 8 hours tonight", "log today's meals", "swap soda for sparkling water", "eat a protein breakfast", "take the stairs", "check in with your body", "plan healthy snacks", "stretch for 10 minutes"],
-      noun: ["159 lbs", "your health goal", "a healthier you", "your best body", "feeling strong"],
+      noun: ["your goal weight", "your health goal", "a healthier you", "your best body", "feeling strong"],
       feel: ["energized & strong", "comfy in your skin", "light & healthy", "proud of your habits", "glowing with health"],
       e: ["⚖️", "💧", "🥦", "💚", "🌈"]
     },

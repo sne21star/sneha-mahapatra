@@ -28,7 +28,7 @@ goals:
   # Row 2
   - { text: "Pitch my goal app",                          cat: business, icon: mobile_phone }
   - { text: "Read 20 books",                              cat: reading,  icon: books }
-  - { text: "Weigh in at 159 lbs",                        cat: health,   icon: balance_scale }
+  - { text: "Weigh in at X lbs",                          cat: health,   icon: balance_scale }
   - { text: "Make my Mini Doodz page",                    cat: art,      icon: crayon }
   - { text: "Go viral on TikTok (500K+ views)",           cat: comfort,  icon: fire }
   # Row 3
