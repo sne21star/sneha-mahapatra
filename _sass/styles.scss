@@ -1161,7 +1161,7 @@ body:has(#planet-panel[data-planet="bingo"].open) #universe.docking.clip { filte
 
 .bingo { position: relative; padding-top: 4px; color: $bingo-ink; font-family: "Fredoka", var(--font-body); }
 .page-content .bingo { background: $bingo-sky; border-radius: 30px; padding: 30px clamp(14px, 3vw, 30px) 34px; margin-top: 10px; overflow: hidden; }
-.bingo > :not(.bingo-scene):not(.bingo-toast):not(.isle-stage) { position: relative; z-index: 1; }
+.bingo > :not(.bingo-scene):not(.bingo-toast):not(.isle-stage):not(.bingo-reveal) { position: relative; z-index: 1; }
 
 /* sky decorations */
 .bingo-scene { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; border-radius: inherit; }
@@ -1455,7 +1455,9 @@ body:has(#planet-panel[data-planet="bingo"].open) #universe.docking.clip { filte
 }
 .isle-map-land { position: absolute; inset: 15% 6% 8.5% 6%; border-radius: 50%; background: radial-gradient(ellipse at 50% 45%, #86efac 0 58%, #fde68a 64%); }
 .isle-map-dot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--cat); box-shadow: 0 0 0 1.5px #fff; }
-.isle-map-dot.is-done { background: #94a3b8; }
+.isle-map-dot.is-done { background: #fbbf24; box-shadow: 0 0 0 1.5px #fff, 0 0 6px #fde047; }
+.isle-map-dot.is-chest { width: 8px; height: 6px; margin: -3px 0 0 -4px; border-radius: 2px; background: #92400e; box-shadow: 0 0 0 1.5px #fcd34d; }
+.isle-map-dot.is-chest.is-open { background: #fde047; box-shadow: 0 0 0 1.5px #fff, 0 0 8px #fbbf24; }
 .isle-map-view { position: absolute; border: 2px solid #fff; border-radius: 6px; background: rgba(255,255,255,.22); box-shadow: 0 0 0 999px rgba(8,51,68,.12); transition: left .08s linear, top .08s linear; }
 
 /* goal objects: real three.js models (bingo3d.js) with the Fluent PNG as fallback */
@@ -1519,10 +1521,13 @@ body:has(#planet-panel[data-planet="bingo"].open) #universe.docking.clip { filte
 .isle.has3d .isle-obj:focus-visible .isle-obj-bubble { box-shadow: none; }
 .isle.has3d .isle-obj:focus-visible .isle-obj-shadow { box-shadow: 0 0 0 .06em #fde047; }
 .isle-obj.is-done .isle-obj-float, .isle-obj.is-done .isle-obj-shadow { animation: none; }
-.isle-obj.is-done .isle-obj-bubble { filter: grayscale(1); opacity: .55; }
-.isle.has3d .isle-obj.is-done .isle-obj-bubble { filter: none; opacity: 1; }
-.isle-obj.is-done .isle-obj-3d { filter: grayscale(1) brightness(1.1); opacity: .5; }
-.isle.has3d .isle-obj.is-done .isle-obj-shadow { border-color: #94a3b8; }
+.isle-obj.is-done .isle-obj-bubble { border-color: #f59e0b; box-shadow: 0 0 .3em rgba(251,191,36,.9), 0 .1em .25em rgba(8,51,68,.3); }
+.isle.has3d .isle-obj.is-done .isle-obj-bubble { box-shadow: none; }
+.isle-obj.is-done .isle-obj-3d { filter: drop-shadow(0 0 .08em rgba(253,224,71,.95)) drop-shadow(0 0 .2em rgba(251,191,36,.55)); }
+.isle.has3d .isle-obj.is-done .isle-obj-shadow, .isle.has3d .isle-obj.is-multi.is-done .isle-obj-shadow {
+  border-color: #f59e0b; background: radial-gradient(closest-side, #fff7cc, #fde68a 70%, #fbbf24); box-shadow: 0 0 .35em rgba(251,191,36,.85), 0 .06em 0 #b45309;
+}
+.isle-obj.is-done .isle-obj-check { background: linear-gradient(135deg, #fde047, #f59e0b); box-shadow: 0 .12em 0 #b45309; }
 .isle-obj.is-done .isle-obj-check { transform: scale(1); }
 .isle-obj .bingo-burst { font-size: inherit; }
 /* the character's own contact shadow: follows it around the pad (bingo3d.js moves it) */
@@ -1572,7 +1577,7 @@ body:has(#planet-panel[data-planet="bingo"].open) #universe.docking.clip { filte
 }
 .isle-card.is-multi .isle-card-icon { border-color: transparent; background: radial-gradient(circle at 32% 26%, #fff, #cffafe) padding-box, var(--ring) border-box; }
 .isle-card-icon img { width: 56px; height: 56px; animation: bingoBob 3s ease-in-out infinite; }
-.isle-card.is-done .isle-card-icon img { filter: grayscale(1); opacity: .5; animation: none; }
+.isle-card.is-done .isle-card-icon { border-color: #f59e0b; background: radial-gradient(circle at 32% 26%, #fff, #fde68a); box-shadow: 0 6px 0 rgba(8,51,68,.15), 0 0 18px rgba(251,191,36,.8); }
 .isle-card-cat { display: inline-block; font-size: .72rem; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--cat) 22%, #fff); }
 .isle-card.is-multi .isle-card-cat { background: var(--stripe) bottom / 100% 3px no-repeat, #f1f5f9; }
 .bingo p.isle-card-text { font-family: "Fredoka", var(--font-head); font-size: 1.25rem; font-weight: 600; line-height: 1.25; margin: 10px 0 12px; color: $bingo-ink; }
@@ -1612,4 +1617,184 @@ body:has(#planet-panel[data-planet="bingo"].open) #universe.docking.clip { filte
 }
 @media (prefers-reduced-motion: reduce) {
   .bingo-hero img, .bingo[data-view="board"] .bingo-tile { animation: none !important; }
+}
+/* ---------- celebrations: particles from bingo3d.js ---------- */
+.isle-fx {
+  position: absolute; left: 50%; bottom: .3em; z-index: 4; pointer-events: none; font-size: .28em; line-height: 1;
+  translate: -50% 50%; transform: translate(calc(var(--x0) / .28), calc(var(--y0) / .28));
+  animation: var(--t) cubic-bezier(.2,.7,.4,1) forwards;
+}
+.isle-fx.is-dot { width: .5em; height: .5em; border-radius: 50%; background: var(--c); box-shadow: 0 0 .3em var(--c); }
+.isle-fx.fx-confetti.is-dot { width: .38em; height: .7em; border-radius: .1em; box-shadow: none; }
+.isle-fx.fx-burst, .isle-fx.fx-confetti { animation-name: fxBurst; }
+.isle-fx.fx-rise { animation-name: fxRise; }
+.isle-fx.fx-rain { animation-name: fxRain; animation-timing-function: cubic-bezier(.5,0,.8,.6); }
+.isle-fx.fx-trail { animation-name: fxTrail; animation-timing-function: ease-out; }
+.isle-fx.fx-ring { width: 1em; height: 1em; border-radius: 50%; border: .18em solid var(--c); background: none; box-shadow: 0 0 .6em var(--c), inset 0 0 .6em var(--c); animation-name: fxRing; }
+@keyframes fxBurst {
+  0% { transform: translate(calc(var(--x0) / .28), calc(var(--y0) / .28)) scale(.3) rotate(0); opacity: 1; }
+  35% { transform: translate(calc((var(--x0) + var(--dx)) / .28), calc((var(--y0) + var(--dy)) / .28)) scale(1.1) rotate(calc(var(--r) * .4)); opacity: 1; }
+  100% { transform: translate(calc((var(--x0) + var(--dx) * 1.3) / .28), calc((var(--y0) + var(--dy) + 1.6em) / .28)) scale(.9) rotate(var(--r)); opacity: 0; }
+}
+@keyframes fxRise {
+  0% { transform: translate(calc(var(--x0) / .28), calc(var(--y0) / .28)) scale(.4); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate(calc((var(--x0) + var(--dx)) / .28), calc((var(--y0) - 1.8em) / .28)) scale(1.15) rotate(calc(var(--r) * .1)); opacity: 0; }
+}
+@keyframes fxRain {
+  0% { transform: translate(calc(var(--x0) / .28), calc(var(--y0) / .28)) rotate(0); opacity: 0; }
+  12% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(calc((var(--x0) + var(--dx) * .3) / .28), calc(-.2em / .28)) rotate(calc(var(--r) * .5)); opacity: 0; }
+}
+@keyframes fxTrail {
+  0% { transform: translate(calc(var(--x0) / .28), calc(var(--y0) / .28)) scale(1); opacity: .95; }
+  100% { transform: translate(calc((var(--x0) + var(--dx) * .2) / .28), calc((var(--y0) + .15em) / .28)) scale(.2); opacity: 0; }
+}
+@keyframes fxRing {
+  0% { transform: translate(calc(var(--x0) / .28), calc(var(--y0) / .28)) scale(.2); opacity: 1; }
+  100% { transform: translate(calc(var(--x0) / .28), calc(var(--y0) / .28)) scale(9); opacity: 0; }
+}
+
+/* blooms: flowers that grow around a finished goal */
+.isle-bloom { transform-origin: 50% 100%; animation: isleSway 5s ease-in-out infinite; animation-delay: calc(var(--d) * -3); }
+.isle-bloom.is-new { animation: bloomGrow .9s cubic-bezier(.34,1.56,.64,1) var(--d) both, isleSway 5s ease-in-out calc(var(--d) + .9s) infinite; }
+@keyframes bloomGrow { 0% { transform: scale(0) rotate(-20deg); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+
+/* ---------- treasure chests on the island ---------- */
+.isle-chest {
+  position: absolute; z-index: var(--z); padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto;
+  font-size: calc(var(--u) * 1.05); line-height: 1; color: $bingo-ink;
+  display: flex; flex-direction: column; align-items: center;
+  transform: translate(-50%, -100%); -webkit-tap-highlight-color: transparent;
+}
+.isle-chest-art { position: relative; display: grid; place-items: center; width: 1.5em; height: 1.5em; transition: transform .3s cubic-bezier(.34,1.56,.64,1); }
+.isle-chest-emoji { font-size: 1em; filter: drop-shadow(0 .06em .05em rgba(8,51,68,.3)); }
+.isle-chest-art:has(canvas) .isle-chest-emoji, .bingo-reveal-holder:has(canvas) .isle-chest-emoji { display: none; }
+.isle-chest-3d { position: absolute; inset: -.1em; width: calc(100% + .2em); height: calc(100% + .2em); pointer-events: none; }
+.isle-chest-shadow { display: block; width: 1.3em; height: .3em; margin-top: -.3em; border-radius: 50%; background: radial-gradient(closest-side, rgba(8,51,68,.38), rgba(8,51,68,0)); }
+.isle-chest-label {
+  position: absolute; top: 100%; left: 50%; translate: -50% -.15em; display: inline-flex; align-items: center; gap: .3em; white-space: nowrap;
+  font-weight: 700; font-size: max(12px, .19em); padding: .25em .65em .25em .4em; border-radius: 999px;
+  background: #fff; color: #92400e; border: 2px solid #fcd34d; box-shadow: 0 .18em 0 rgba(8,51,68,.15);
+}
+.isle-chest-prize { font-size: 1.25em; }
+.isle-chest.is-near .isle-chest-label { background: #fffbeb; animation: chestPulse 1.4s ease-in-out infinite; }
+.isle-chest.is-open .isle-chest-label { color: #fff; border-color: #fff; background: linear-gradient(120deg, #fbbf24, #fb923c, #f472b6); }
+.isle-chest.is-open .isle-chest-art::before {
+  content: ""; position: absolute; inset: -.35em; z-index: -1; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(253,224,71,.75), rgba(253,224,71,0)); animation: chestGlow 2.4s ease-in-out infinite;
+}
+@keyframes chestPulse { 50% { box-shadow: 0 .18em 0 rgba(8,51,68,.15), 0 0 0 .3em rgba(251,191,36,.35); } }
+@keyframes chestGlow { 50% { transform: scale(1.15); opacity: .7; } }
+.isle-chest-tag {
+  position: absolute; bottom: calc(100% + .1em); left: 50%; transform: translate(-50%, .2em); white-space: nowrap;
+  font-weight: 600; font-size: max(13px, .22em); color: $bingo-ink; background: #fff; padding: .4em .85em; border-radius: 999px;
+  box-shadow: 0 .2em 0 rgba(8,51,68,.15); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+}
+.isle-chest.tag-left .isle-chest-tag { left: 0; transform: translate(0, .2em); }
+.isle-chest.tag-right .isle-chest-tag { left: auto; right: 0; transform: translate(0, .2em); }
+.isle-chest:is(:hover, :focus-visible, .is-active) { z-index: 40; }
+.isle-chest:is(:hover, :focus-visible, .is-active) .isle-chest-art { transform: scale(1.1); }
+.isle-chest:is(:hover, :focus-visible, .is-active) .isle-chest-tag { opacity: 1; transform: translate(-50%, 0); }
+.isle-chest.tag-left:is(:hover, :focus-visible, .is-active) .isle-chest-tag, .isle-chest.tag-right:is(:hover, :focus-visible, .is-active) .isle-chest-tag { transform: translate(0, 0); }
+.isle-chest:focus-visible { outline: none; }
+.isle-chest:focus-visible .isle-chest-label { box-shadow: 0 0 0 3px #fde047; }
+
+/* goal card: chest mode + clickable reward chips */
+.isle-card-emoji { font-size: 46px; line-height: 1; }
+.isle-card.is-chest .isle-card-icon { border-color: #f59e0b; background: radial-gradient(circle at 32% 26%, #fff, #fef3c7); }
+.isle-card.is-chest.is-open .isle-card-icon { box-shadow: 0 6px 0 rgba(8,51,68,.15), 0 0 22px rgba(251,191,36,.9); }
+.isle-card.is-chest .isle-card-cat { background: #fef3c7; }
+button.isle-card-reward { cursor: pointer; font-family: inherit; color: inherit; transition: transform .15s; }
+button.isle-card-reward:hover { transform: translateY(-1px); }
+.isle-card-reward.is-near { border-color: #f59e0b; background: #fffbeb; }
+.isle-card-goal {
+  font-family: inherit; font-size: .78rem; text-align: left; cursor: pointer; padding: 4px 10px; border-radius: 10px; color: $bingo-ink;
+  background: #f8fafc; border: 1.5px solid #e2e8f0; max-width: 100%; transition: transform .15s, border-color .15s;
+}
+.isle-card-goal:hover { transform: translateY(-1px); border-color: #67e8f9; }
+.isle-card-goal.is-done { background: #fef9c3; border-color: #fcd34d; color: #92400e; }
+
+/* treasure tracker */
+.isle-treasure-btn b { font-weight: 700; color: #b45309; margin-left: 2px; }
+.isle-treasure {
+  position: absolute; top: 84px; right: 18px; z-index: 85; width: min(340px, calc(100% - 28px)); max-height: calc(100% - 210px); overflow: auto;
+  padding: 16px 16px 12px; border-radius: 22px; background: #fff; color: $bingo-ink;
+  box-shadow: 0 6px 0 rgba(8,51,68,.15), 0 26px 50px -12px rgba(8,51,68,.6);
+  opacity: 0; visibility: hidden; transform: translateY(-10px) scale(.97); transform-origin: top right;
+  transition: opacity .2s, transform .3s cubic-bezier(.34,1.56,.64,1), visibility 0s .3s;
+}
+.isle-treasure.open { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.isle-treasure-head { display: flex; align-items: center; justify-content: space-between; font-family: "Fredoka", var(--font-head); font-size: 1.15rem; }
+.isle-treasure-head .isle-card-close { position: static; }
+.bingo p.isle-treasure-sub { margin: 2px 0 10px; font-size: .8rem; color: #64748b; line-height: 1.3; }
+.isle-treasure-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.isle-treasure-item button {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; cursor: pointer; text-align: left;
+  font-family: inherit; color: inherit; background: #f8fafc; border: 1.5px solid #e2e8f0; transition: transform .15s, border-color .15s;
+}
+.isle-treasure-item button:hover { transform: translateY(-1px); border-color: #67e8f9; }
+.isle-treasure-item.is-near button { background: #fffbeb; border-color: #fcd34d; }
+.isle-treasure-item.is-open button { background: linear-gradient(120deg, #fef3c7, #fce7f3); border-color: #fbbf24; }
+.isle-treasure-emoji { font-size: 1.5rem; }
+.isle-treasure-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.isle-treasure-mid strong { font-size: .9rem; color: $bingo-ink; opacity: 1; text-shadow: none; -webkit-text-stroke: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.isle-treasure-mid small { font-size: .72rem; color: #64748b; }
+.isle-treasure-bar { display: block; height: 6px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.isle-treasure-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2dd4bf, #fbbf24); transition: width .4s; }
+.isle-treasure-n { font-weight: 700; font-size: .85rem; color: #b45309; }
+
+/* full-screen reward reveal */
+.bingo-reveal {
+  position: fixed; inset: 0; z-index: 3500; display: grid; place-items: center; padding: 20px;
+  background: radial-gradient(circle at 50% 45%, rgba(14,116,144,.88), rgba(8,51,68,.96));
+  opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; overflow: hidden;
+}
+.bingo-reveal.show { opacity: 1; visibility: visible; transition-delay: 0s; }
+.bingo-reveal-rays {
+  position: absolute; left: 50%; top: 45%; width: 160vmax; height: 160vmax; margin: -80vmax 0 0 -80vmax; opacity: 0;
+  background: repeating-conic-gradient(rgba(253,224,71,.22) 0 8deg, rgba(253,224,71,0) 8deg 20deg);
+  -webkit-mask: radial-gradient(circle, #000 8%, transparent 60%); mask: radial-gradient(circle, #000 8%, transparent 60%);
+  animation: bingoSpin 24s linear infinite; transition: opacity .8s;
+}
+.bingo-reveal.is-open .bingo-reveal-rays { opacity: 1; }
+.bingo-reveal-box { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; color: #fff; }
+.bingo-reveal-kicker {
+  font-family: "Fredoka", var(--font-head); font-weight: 700; font-size: clamp(1.6rem, 5vw, 2.6rem); letter-spacing: 2px;
+  color: #fde047; text-shadow: 0 4px 0 #b45309, 0 0 30px rgba(253,224,71,.6); transform: scale(.6); opacity: 0;
+  transition: transform .5s cubic-bezier(.34,1.56,.64,1), opacity .3s;
+}
+.bingo-reveal.show .bingo-reveal-kicker { transform: scale(1); opacity: 1; }
+.bingo-reveal-chest { position: relative; width: min(360px, 70vw); aspect-ratio: 1; margin: -10px 0 -30px; }
+.bingo-reveal-holder { position: absolute; inset: 0; display: grid; place-items: center; }
+.bingo-reveal-holder .isle-chest-emoji { font-size: min(180px, 34vw); }
+.bingo-reveal-holder canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bingo-reveal.is-shaking .bingo-reveal-holder:not(:has(canvas)) { animation: revealShake .12s linear infinite; }
+@keyframes revealShake { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+.bingo-reveal-prize { transform: translateY(30px) scale(.5); opacity: 0; transition: transform .6s cubic-bezier(.34,1.56,.64,1), opacity .3s; }
+.bingo-reveal.is-open .bingo-reveal-prize { transform: none; opacity: 1; }
+.bingo-reveal-label { font-size: .85rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #a5f3fc; }
+.bingo-reveal-reward { font-family: "Fredoka", var(--font-head); font-weight: 700; font-size: clamp(1.8rem, 6vw, 3.2rem); line-height: 1.1; margin: 4px 0 6px; text-shadow: 0 4px 0 rgba(8,51,68,.5); }
+.bingo-reveal-line { font-size: .9rem; color: #cffafe; }
+.bingo-reveal-btn {
+  margin-top: 22px; border: 0; cursor: pointer; padding: 12px 34px; border-radius: 999px; color: $bingo-ink;
+  font-family: "Fredoka", var(--font-body); font-weight: 700; font-size: 1.1rem;
+  background: linear-gradient(135deg, #fde047, #fbbf24); box-shadow: 0 5px 0 #b45309; opacity: 0; transition: opacity .3s .3s, transform .15s;
+}
+.bingo-reveal.is-open .bingo-reveal-btn { opacity: 1; }
+.bingo-reveal-btn:hover { transform: translateY(-1px); }
+.bingo-reveal-confetti { position: absolute; inset: 0; pointer-events: none; }
+.bingo-reveal-confetti i {
+  position: absolute; top: -20px; width: 9px; height: 15px; border-radius: 2px; background: var(--c);
+  animation: revealFall var(--t) cubic-bezier(.3,.6,.6,1) var(--d) forwards;
+}
+@keyframes revealFall { to { transform: translate(var(--x), 110vh) rotate(var(--r)); } }
+
+@media (max-width: 700px) {
+  .isle-treasure-btn span { display: none; }
+  .isle-treasure { top: 116px; right: 12px; max-height: calc(100% - 250px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bingo-reveal-rays { animation: none; }
 }

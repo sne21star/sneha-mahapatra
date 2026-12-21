@@ -594,9 +594,165 @@
         hand.position.set(sd * 0.4, -0.2, 0);
         pivot.add(arm, hand); inner.add(pivot); arms.push(pivot);
       });
+      // trophies for a finished goal: a little crown on top and sunglasses over the eyes (spring in later)
+      ray.set(new THREE.Vector3(0, 10, cz), new THREE.Vector3(0, -1, 0));
+      var hitTop = ray.intersectObject(body, true)[0];
+      var crown = new THREE.Group();
+      crown.add(rot(torus(0.3, 0.06, 0xfbbf24, null, GOLD), Math.PI / 2, 0, 0));
+      for (var k = 0; k < 5; k++) {
+        var a = k / 5 * Math.PI * 2;
+        crown.add(at(cone(0.08, 0.26, 0xfbbf24, 12, GOLD), Math.cos(a) * 0.3, 0.15, Math.sin(a) * 0.3));
+        crown.add(at(sph(0.045, k % 2 ? 0x22d3ee : 0xf472b6, { roughness: 0.2 }), Math.cos(a) * 0.3, 0.3, Math.sin(a) * 0.3));
+      }
+      crown.add(at(sph(0.075, 0xef4444, { roughness: 0.15, metalness: 0.2 }), 0, 0.03, 0.33));
+      crown.position.set(0, (hitTop ? hitTop.point.y : top) - 0.02, cz); crown.rotation.z = -0.2;
+      crown.visible = false; inner.add(crown);
+      var shades = new THREE.Group(), lensM = M(0x0f172a, { metalness: 0.6, roughness: 0.12 });
+      eyes.forEach(function (e) {
+        var l = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 24), lensM);
+        l.rotation.x = Math.PI / 2; l.scale.set(1.15, 1, 0.9); l.position.set(e.position.x, e.position.y + 0.01, e.position.z + 0.14);
+        shades.add(l);
+      });
+      var bridge = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.04), lensM);
+      bridge.position.set(0, eyes[0].position.y + 0.08, eyes[0].position.z + 0.14);
+      shades.add(bridge); shades.visible = false; face.add(shades);
+      // remember the body's own colours so it can turn gold and back
+      var mats = [];
+      body.traverse(function (n) {
+        if (!n.material) return;
+        (Array.isArray(n.material) ? n.material : [n.material]).forEach(function (m) {
+          if (!m.color || mats.some(function (o) { return o.m === m; })) return;
+          mats.push({ m: m, c: m.color.clone(), mt: m.metalness || 0, r: m.roughness == null ? 0.5 : m.roughness,
+                      e: m.emissive ? m.emissive.clone() : null, ei: m.emissiveIntensity == null ? 1 : m.emissiveIntensity });
+        });
+      });
       inner.position.y = LEG;                            // after the raycasts above
-      return { rig: rig, inner: inner, eyes: eyes, mouth: mouth, arms: arms, legs: legs, h: top + LEG, hc: (top + LEG) / 2 };
+      return { rig: rig, inner: inner, eyes: eyes, mouth: mouth, arms: arms, legs: legs, h: top + LEG, hc: (top + LEG) / 2,
+               crown: crown, shades: shades, mats: mats };
     }
+    var GOLD_C = new THREE.Color(0xfcd34d), GOLD_E = new THREE.Color(0x7c4a03), GLOW_E = new THREE.Color(0xfff3b0);
+    function tint(c, g, boost) {                          // g: 0 = own colours, 1 = golden; boost: extra glow pulse
+      if (Math.abs(g - (c.tg || 0)) < 0.003 && Math.abs(boost - (c.tb || 0)) < 0.003) return;
+      c.tg = g; c.tb = boost;
+      c.mats.forEach(function (o) {
+        var m = o.m;
+        m.color.copy(o.c).lerp(GOLD_C, g * 0.72);
+        if (m.metalness != null) m.metalness = o.mt + (0.35 - o.mt) * g;
+        if (m.roughness != null) m.roughness = o.r + (0.3 - o.r) * g;
+        if (o.e) { m.emissive.copy(o.e).lerp(GOLD_E, g * 0.7).lerp(GLOW_E, Math.min(boost, 1) * 0.75); m.emissiveIntensity = o.ei + boost * 0.9; }
+      });
+    }
+    function spring(it, k, on) {                          // bouncy 0 → 1 pop for the crown / shades
+      var v = (it[k + "v"] || 0) + ((on ? 1 : 0) - (it[k] || 0)) * 0.22;
+      v *= 0.72; it[k + "v"] = v; it[k] = (it[k] || 0) + v;
+      return it[k];
+    }
+
+    /* ---------- treasure chests (one per bingo line) ---------- */
+    function chestModel() {
+      var wood = 0x9a5b2c, dark = 0x5b3214, gold = 0xfbbf24;
+      var g = new THREE.Group();
+      g.add(at(box(1.5, 0.78, 0.98, wood, { roughness: 0.75 }), 0, 0.39, 0));
+      g.add(at(box(1.54, 0.1, 1.02, dark, { roughness: 0.7 }), 0, 0.74, 0));
+      g.add(at(box(1.54, 0.1, 1.02, dark, { roughness: 0.7 }), 0, 0.05, 0));
+      [-0.5, 0.5].forEach(function (x) { g.add(at(box(0.14, 0.8, 1.02, gold, GOLD), x, 0.39, 0)); });
+      var loot = new THREE.Group();
+      for (var k = 0; k < 14; k++) {
+        var coin = cyl(0.12, 0.12, 0.04, gold, 18, GOLD);
+        coin.position.set((Math.random() * 2 - 1) * 0.55, 0.74 + Math.random() * 0.12, (Math.random() * 2 - 1) * 0.3);
+        coin.rotation.set(Math.random() * 1.2, 0, Math.random() * 1.2);
+        loot.add(coin);
+      }
+      [0xf472b6, 0x22d3ee, 0xa3e635, 0xc084fc].forEach(function (c, k) {
+        var gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.12), M(c, { roughness: 0.1, metalness: 0.2, emissive: c, emissiveIntensity: 0.35 }));
+        gem.position.set(-0.45 + k * 0.3, 0.86, (k % 2 ? 0.1 : -0.12)); loot.add(gem);
+      });
+      loot.visible = false; g.add(loot);
+      var lid = new THREE.Group(); lid.position.set(0, 0.78, -0.49);
+      var dome = new THREE.Mesh(new THREE.CylinderGeometry(0.49, 0.49, 1.5, 28, 1, false, 0, Math.PI), M(wood, { roughness: 0.75, side: THREE.DoubleSide }));
+      dome.rotation.z = Math.PI / 2; dome.position.z = 0.49; lid.add(dome);
+      [-0.5, 0.5].forEach(function (x) {
+        var band = new THREE.Mesh(new THREE.CylinderGeometry(0.51, 0.51, 0.14, 28, 1, false, 0, Math.PI), M(gold, Object.assign({ side: THREE.DoubleSide }, GOLD)));
+        band.rotation.z = Math.PI / 2; band.position.set(x, 0, 0.49); lid.add(band);
+      });
+      g.add(lid);
+      var lock = G(at(box(0.24, 0.28, 0.08, gold, GOLD), 0, 0, 0), at(torus(0.08, 0.025, 0x94a3b8, Math.PI, { metalness: 0.7, roughness: 0.3 }), 0, 0.14, 0),
+                   at(sph(0.035, 0x5b3214), 0, -0.02, 0.045));
+      lock.position.set(0, 0.62, 0.53); g.add(lock);
+      var light = new THREE.PointLight(0xffd27a, 0, 4); light.position.set(0, 1.25, 0.35); g.add(light);
+      return { g: g, lid: lid, loot: loot, lock: lock, light: light };
+    }
+    var bigR = null, bigGl = null, BIG = 512;
+    function makeChest(holder, big) {
+      var scene = new THREE.Scene();
+      var cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); cam.position.set(0, 1.9, 4.6); cam.lookAt(0, 0.62, 0);
+      scene.add(new THREE.HemisphereLight(0xe0f7ff, 0xfde68a, 1.15));
+      var key = new THREE.DirectionalLight(0xfff7e6, 2.4); key.position.set(-3, 5, 5); scene.add(key);
+      var rim = new THREE.DirectionalLight(0x67e8f9, 1.1); rim.position.set(4, 1, -3); scene.add(rim);
+      var k = chestModel(); k.g.rotation.y = big ? -0.25 : -0.5; scene.add(k.g);
+      if (holder.getAttribute("data-state") === "open" && !big) { k.lid.rotation.x = -1.9; k.light.intensity = 6; }
+      var cv = document.createElement("canvas"); cv.className = "isle-chest-3d";
+      holder.appendChild(cv);
+      var pr = Math.min(devicePixelRatio || 1, 2);
+      cv.width = cv.height = Math.round((big ? 420 : 200) * pr);
+      var it = { kind: "chest", big: big, holder: holder, cv: cv, ctx: cv.getContext("2d"), scene: scene, cam: cam, k: k,
+                 phase: Math.random() * 100, revealT: 0, lv: 0 };
+      holder.addEventListener("bingo:reveal", function () { it.revealT = performance.now(); });
+      return it;
+    }
+    function chestFrame(it, t) {
+      var st = it.holder.getAttribute("data-state") || "locked", k = it.k, lt = t / 1000 + it.phase;
+      var sh = it.revealT && t - it.revealT < 1100 ? (t - it.revealT) / 1100 : -1;
+      var open = st === "open" && sh < 0;
+      var target = open ? -1.9 : st === "near" ? -Math.max(0, Math.sin(lt * 5)) * 0.14 : 0;
+      it.lv += (target - k.lid.rotation.x) * (open ? 0.16 : 0.3); it.lv *= 0.8; k.lid.rotation.x += it.lv;
+      var rz = 0, hop = 0;
+      if (sh >= 0) { rz = Math.sin(t / 26) * 0.1 * (0.3 + sh); hop = Math.abs(Math.sin(t / 55)) * 0.12 * sh; }
+      else if (st === "near") rz = Math.sin(lt * 10) * 0.07 * Math.max(0, Math.sin(lt * 1.7));
+      k.g.rotation.z = rz; k.g.position.y = hop + Math.sin(lt * 1.8) * 0.02;
+      k.light.intensity += ((open ? 7 : 0) - k.light.intensity) * 0.08;
+      k.loot.visible = k.lid.rotation.x < -0.25;
+      k.lock.visible = st !== "open" || sh >= 0;
+      draw(it);
+    }
+    function draw(it) {
+      var r = renderer, src = gl, S = RS;
+      if (it.big) {
+        if (!bigR) {
+          bigGl = document.createElement("canvas"); bigGl.width = bigGl.height = BIG;
+          bigR = new THREE.WebGLRenderer({ canvas: bigGl, alpha: true, antialias: true });
+          bigR.setPixelRatio(1); bigR.setSize(BIG, BIG, false); bigR.setClearColor(0x000000, 0);
+        }
+        r = bigR; src = bigGl; S = BIG;
+      }
+      r.render(it.scene, it.cam);
+      it.ctx.clearRect(0, 0, it.cv.width, it.cv.height);
+      it.ctx.drawImage(src, 0, 0, S, S, 0, 0, it.cv.width, it.cv.height);
+    }
+
+    /* ---------- particles (confetti, emoji rain, sparkle trails) as tiny DOM spans on the goal ---------- */
+    var FX_MAX = 70;
+    function fx(it, mode, list, n, x, y) {
+      var b = it.btn; if (!b || !list || !list.length) return;
+      for (var k = 0; k < n; k++) {
+        if ((it.fxN || 0) >= FX_MAX) return;
+        var e = list[Math.floor(Math.random() * list.length)], dot = e.charAt(0) === "#", s = document.createElement("span");
+        s.className = "isle-fx fx-" + mode + (dot ? " is-dot" : "");
+        s.setAttribute("aria-hidden", "true");
+        if (dot) s.style.setProperty("--c", e); else s.textContent = e;
+        var a = Math.random() * Math.PI * 2, d = 0.9 + Math.random() * 1.5, spread = mode === "burst" || mode === "confetti";
+        s.style.setProperty("--x0", (x + (mode === "rain" ? (Math.random() * 2 - 1) * 1.4 : 0)).toFixed(2) + "em");
+        s.style.setProperty("--y0", y.toFixed(2) + "em");
+        s.style.setProperty("--dx", (spread ? Math.cos(a) * d : (Math.random() * 2 - 1) * 0.7).toFixed(2) + "em");
+        s.style.setProperty("--dy", (spread ? Math.sin(a) * d * 0.7 - 0.9 : 0).toFixed(2) + "em");
+        s.style.setProperty("--r", Math.round((Math.random() * 2 - 1) * 540) + "deg");
+        var dur = mode === "trail" ? 800 : mode === "ring" ? 750 : 1200 + Math.random() * 600;
+        s.style.setProperty("--t", Math.round(dur) + "ms");
+        b.appendChild(s); it.fxN = (it.fxN || 0) + 1;
+        setTimeout(function (node) { return function () { node.remove(); it.fxN--; }; }(s), dur + 80);
+      }
+    }
+    function catColor(it) { return (it.btn && it.btn.style.getPropertyValue("--cat").trim()) || "#22d3ee"; }
 
     function makeItem(holder) {
       var btn = holder.closest(".isle-obj");
@@ -637,6 +793,19 @@
         btn.addEventListener("focus", function () { item.hoverTarget = 1; });
         btn.addEventListener("blur", function () { item.hoverTarget = 0; });
         btn.addEventListener("click", function () { item.exciteT = performance.now(); });
+        // page → engine: this goal was just finished / a neighbour in its line was
+        btn.addEventListener("bingo:done", function () {
+          item.victory = { t0: performance.now() }; item.exciteT = -1; item.act = null; item.goal = null; item.cheer = null;
+        });
+        btn.addEventListener("bingo:cheer", function (e) {
+          var d = e.detail || {};
+          if (item.victory) return;
+          item.cheer = { t0: performance.now() + (d.delay || 0), dir: d.dir || 0, talk: d.talk };
+        });
+        if (btn.classList.contains("is-done")) {         // already done when the page loaded: straight to golden form
+          item.goldOn = item.crownOn = item.shadesOn = true; item.gold = 1; item.cr = 1; item.sh = 1;
+          tint(c, 1, 0);
+        }
       }
       return item;
     }
@@ -650,8 +819,43 @@
     }
     function isFace(m) { for (var k in FACE) if (FACE[k] === m) return true; return false; }
 
-    var EXCITE = 1500, BASE_Y = -1.2;
-    var ACT_DUR = { dance: 3800, break: 3600, jacks: 2600, twirl: 1700 };
+    var EXCITE = 1500, BASE_Y = -1.2, VICTORY = 2700, CHEER_DUR = 1500;
+    var ACT_DUR = { dance: 3800, break: 3600, jacks: 2600, twirl: 1700,
+                    loop: 2600, lap: 3000, rocket: 2400, handstand: 3200, flipflop: 2400, robot: 2600, pirouette: 2800,
+                    wobble: 2600, bow: 2400, bounce: 2600, glow: 2600, spin: 2400, selfie: 2400 };
+    // each goal's signature move: [motion, particles ("#hex" = dot, else emoji), particle mode, victory shout]
+    var SIG = {
+      airplane: ["loop", ["☁️", "#ffffff", "#bae6fd"], "trail", "Philippines, here I come! ✈️"],
+      running_shoe: ["lap", ["💨", "#fde68a", "#e5e7eb"], "trail", "Sub-10 mile! 🏃‍♀️"],
+      crayon: ["lap", ["#ef4444", "#f59e0b", "#facc15", "#22c55e", "#3b82f6", "#a855f7"], "trail", "Mini Doodz is LIVE! 🖍️"],
+      money_bag: ["bounce", ["💵", "🪙", "💰"], "rain", "Saved it ALL! 💰"],
+      chart_increasing: ["rocket", ["📈", "💹", "#22c55e"], "rise", "To the moon! 📈"],
+      sports_medal: ["rocket", ["🏅", "✨", "#fbbf24"], "rise", "10K CHAMPION! 🏅"],
+      flexed_biceps: ["handstand", ["💪", "✨", "#fcd34d"], "rise", "Hold it… HOLD IT! 💪"],
+      hourglass_done: ["flipflop", ["⏳", "#fcd34d", "#fde68a"], "rain", "Screen time: crushed ⌛"],
+      robot: ["robot", ["⚡", "🔩", "#67e8f9"], "burst", "BEEP BOOP. GOAL COMPLETE 🤖"],
+      ballet_shoes: ["pirouette", ["✨", "#f9a8d4", "#fbcfe8"], "trail", "Full split! 🩰"],
+      balance_scale: ["wobble", ["⚖️", "✨", "#fcd34d"], "rise", "Goal weight: hit! ⚖️"],
+      lotion_bottle: ["wobble", ["🫧", "🫧", "#bae6fd"], "rise", "Glowing skin era! 🧴"],
+      handshake: ["bow", ["🤝", "✨", "#a5b4fc"], "rise", "New connection! 🤝"],
+      necktie: ["bow", ["👔", "💼", "✨"], "rise", "Big-league networking! 👔"],
+      books: ["bounce", ["📖", "📚", "📕"], "rain", "20 books DONE! 📚"],
+      framed_picture: ["bounce", ["🎨", "#f472b6", "#38bdf8", "#facc15"], "burst", "A masterpiece! 🖼️"],
+      glasses: ["bounce", ["👓", "✨", "#93c5fd"], "rise", "Crystal-clear vision! 👓"],
+      shopping_bags: ["bounce", ["🛍️", "💳", "💸"], "rain", "10 paying customers! 🛍️"],
+      light_bulb: ["glow", ["💡", "✨", "#fde047"], "rise", "PATENTED! 💡"],
+      house: ["glow", ["🔑", "🏡", "✨"], "rise", "Home sweet home! 🏡"],
+      glowing_star: ["spin", ["⭐", "🌟", "✨"], "burst", "Work superstar! ⭐"],
+      mobile_phone: ["selfie", ["📸", "✨", "#ffffff"], "burst", "Pitch: NAILED 📱"],
+      castle: ["rocket", ["🎆", "🎇", "✨"], "burst", "Hello, Scotland! 🏰"],
+      fire: ["dance", ["🔥", "🔥", "✨"], "rise", "500K VIEWS! 🔥"],
+      scroll: ["twirl", ["✍️", "📜", "✨"], "rise", "The novel is DONE! 📜"]
+    };
+    function sigOf(it) { return SIG[it.model] || ["bounce", ["✨", "🎉"], "rise", "I DID IT! 🎉"]; }
+    function ease(x) { return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
+    var PROUD = ["Done & dusted 😎", "Officially iconic 👑", "Told you we'd do it ✨", "Golden era 🌟", "Still glowing ✨",
+                 "Checked off ✓", "Look at me shine 💛", "Victory lap? Victory LIFE 🏆", "Proud of you, Sneha 💙", "Who's next? 👀"];
+    var CONGRATS = ["Congrats!! 🎉", "YESSS! 🙌", "Go go go! 🥳", "So proud! 💛", "Bestie did it! 👏", "Woohoo! ✨", "That's my line-mate! 🤩"];
     var WALK_X = 1.1, WALK_Y = 0.22, WALK_SPEED = 0.95;     // em, em, em per second
     var MAX_TALKERS = 3;
     var HELLO = ["Hi Sneha! 👋", "Hello! 💙", "Aloha! 🌺", "Hey there! ✨", "Hiii! 🫧", "You got this! 💪"];
@@ -665,11 +869,16 @@
       }
       return it.deck.pop();
     }
+    function hintOf(it) {                                   // "Just 1 more for 🎈 Hot-air balloon ride!" (set by the page)
+      try { var h = JSON.parse((it.btn && it.btn.dataset.hint) || "[]"); return h.length ? h[Math.floor(Math.random() * h.length)] : null; }
+      catch (e) { return null; }
+    }
     // pops a speech bubble; talkers = how many are already chatting (-1 = always allowed)
     function say(it, t, talkers, pool) {
       if (!it.say || (talkers >= 0 && talkers >= MAX_TALKERS)) return;
-      var line;
-      if (pool) line = pool[Math.floor(Math.random() * pool.length)];
+      var line, hint = (!pool || pool === PROUD) && Math.random() < (pool ? 0.4 : 0.3) ? hintOf(it) : null;
+      if (hint) line = hint;
+      else if (pool) line = pool[Math.floor(Math.random() * pool.length)];
       else if (Math.random() < 0.12) line = HELLO[Math.floor(Math.random() * HELLO.length)];
       else line = nextLine(it);
       it.say.textContent = line;
@@ -689,22 +898,41 @@
         var it = items[i], c = it.c;
         var r = it.holder.getBoundingClientRect();
         if (!r.width || r.bottom < -80 || r.top > innerHeight + 80 || r.right < -80 || r.left > innerWidth + 80) continue;
+        if (it.kind === "chest") { chestFrame(it, t); continue; }
         var done = it.btn && it.btn.classList.contains("is-done");
         var active = it.btn && it.btn.classList.contains("is-active");
         var lt = sec + it.phase;
         it.hover += (((active ? 1 : it.hoverTarget) || 0) - it.hover) * 0.2;
-        it.sleep += ((done ? 1 : 0) - it.sleep) * 0.1;
+        it.sleep *= 0.9;
         var awake = 1 - it.sleep;
+
+        // ---- finished? victory flip first, then golden form with crown + shades ----
+        if (!done) { it.victory = null; it.goldOn = it.crownOn = it.shadesOn = false; if (it.act && it.act.forced) it.act = null; }
+        else if (!it.victory) it.goldOn = it.crownOn = it.shadesOn = true;
+        var vic = it.victory ? (t - it.victory.t0) / VICTORY : 2;
+        if (it.victory && vic >= 1) {
+          it.victory = null; it.goldOn = it.crownOn = it.shadesOn = true;
+          it.act = { type: sigOf(it)[0], t0: t, forced: true, sig: true };
+          it.nextShow = t + 20000 + Math.random() * 20000;
+        }
+        var victorious = vic < 1;
+
+        // a neighbour in the same line just finished: turn to it and cheer
+        var ch = it.cheer && t >= it.cheer.t0 ? (t - it.cheer.t0) / CHEER_DUR : -1;
+        if (ch > 1) { it.cheer = null; ch = -1; }
+        var cheering = ch >= 0;
+        if (cheering && !it.cheer.said) { it.cheer.said = true; if (it.cheer.talk) say(it, t, -1, CONGRATS); }
 
         // excited triple-hop when clicked
         var ex = it.exciteT >= 0 ? (t - it.exciteT) / EXCITE : 2;
         if (ex > 1) it.exciteT = -1;
-        var exciting = ex <= 1;
+        var exciting = ex <= 1 && !victorious;
 
         // ---- what is it up to? walk somewhere, or bust out a move (on its own random cycle) ----
         var px0 = it.wx, py0 = it.wy;
-        var free = !done && !reduced && awake > 0.9 && !exciting && !active;
-        if (!free) { it.act = null; it.goal = null; }
+        var free = !done && !reduced && awake > 0.9 && !exciting && !active && !cheering && !victorious;
+        var keep = it.act && it.act.forced && !victorious && !cheering && !exciting;
+        if (!free) { it.goal = null; if (!keep) it.act = null; }
         if (done || reduced) { it.wx *= 0.95; it.wy *= 0.95; }
         else if (free) {
           if (!it.goal && !it.act && t > it.pauseUntil) {
@@ -714,7 +942,8 @@
               do { gx = (Math.random() * 2 - 1) * WALK_X; gy = (Math.random() * 2 - 1) * WALK_Y; }
               while (Math.abs(gx - it.wx) < 0.6 && ++tries < 8);
               it.goal = [gx, gy];
-            } else it.act = { type: r0 < 0.68 ? "dance" : r0 < 0.8 ? "break" : r0 < 0.9 ? "jacks" : "twirl", t0: t };
+            } else if (r0 < 0.93) it.act = { type: r0 < 0.66 ? "dance" : r0 < 0.77 ? "break" : r0 < 0.86 ? "jacks" : "twirl", t0: t };
+            else it.act = { type: sigOf(it)[0], t0: t, sig: true };   // sometimes a sneak peek of its signature move
           }
           if (it.goal) {
             var dx = it.goal[0] - it.wx, dy = it.goal[1] - it.wy, d = Math.hypot(dx, dy);
@@ -723,25 +952,27 @@
             else { it.wx += dx / d * stride; it.wy += dy / d * stride; }
           }
         }
+        // golden ones show off their signature move every 20-40s
+        if (done && !victorious && !it.act && !cheering && !exciting && !active && t > (it.nextShow || 0)) {
+          if (it.nextShow) it.act = { type: sigOf(it)[0], t0: t, forced: true, sig: true };
+          it.nextShow = t + 20000 + Math.random() * 20000;
+        }
         var vx = (it.wx - px0) / Math.max(dt, 0.001), vy = (it.wy - py0) / Math.max(dt, 0.001);
         var vel = Math.hypot(vx, vy);
         var speed = Math.min(vel / WALK_SPEED, 1);
 
         // chatter on its own random cycle
-        if (done && it.sayUntil < t && Math.random() < dt * 0.02) say(it, t, talkers, ["Zzz… 💤", "We did it! 😴", "Zzz… done ✓"]);
+        if (done && !victorious && !cheering && it.sayUntil < t && Math.random() < dt * 0.03) say(it, t, talkers, PROUD);
         if (exciting && it.exciteT > 0 && !it.saidExcited) { it.saidExcited = true; say(it, t, -1, CHEER); }
         if (!exciting) it.saidExcited = false;
         if (!it.nextTalk) it.nextTalk = t + 1500 + Math.random() * 9000;
-        if (!done && !exciting && t > it.nextTalk) {
+        if (!done && !exciting && !cheering && t > it.nextTalk) {
           if (talkers < MAX_TALKERS) { say(it, t, talkers); talkers++; }
           it.nextTalk = t + 6000 + Math.random() * 12000;
         }
-        var talking = it.sayUntil > t;
-        if (it.say) it.say.classList.toggle("is-on", talking);
-        if (it.btn) it.btn.classList.toggle("is-talking", talking);
 
         // ---- choreography: each move = a pose (hop in em, squash, body angles, limb angles) ----
-        var hop = 0, squash = 0, spin = 0, flip = 0, sway = 0, yaw = null, happy = 0;
+        var hop = 0, squash = 0, spin = 0, flip = 0, sway = 0, tilt = 0, yaw = null, happy = 0, glow = 0, offX = 0, offY = 0;
         var armZ = null, armX = [0, 0], legX = [0, 0], legZ = [0, 0];
         var walking = speed > 0.05;
         if (walking) {                                     // bouncy cartoon walk: up on every step
@@ -752,17 +983,26 @@
           legX = [s1 * 0.85 * speed, -s1 * 0.85 * speed];
           armX = [-s1 * 1.0 * speed, s1 * 1.0 * speed];
         }
+        if (done && !it.act && !victorious) {              // golden idle: a little groove, all smiles
+          var gb = lt * 2.6;
+          sway = Math.sin(gb) * 0.1; hop = Math.max(0, Math.sin(gb * 2)) * 0.05; happy = 1;
+          armZ = [-(0.45 + Math.max(0, Math.sin(gb)) * 0.5), 0.45 + Math.max(0, -Math.sin(gb)) * 0.5];
+          legX = [Math.sin(gb) * 0.18, -Math.sin(gb) * 0.18];
+        }
         if (it.act) {
-          var el = t - it.act.t0, p = el / ACT_DUR[it.act.type];
+          var type = it.act.type, el = t - it.act.t0, p = el / ACT_DUR[type], q;
           happy = 1;
-          if (p >= 1) { it.act = null; it.pauseUntil = t + 400 + Math.random() * 1600; happy = 0; }
-          else if (it.act.type === "dance") {             // bop to the beat, disco arms, side steps
+          if (p >= 1) {
+            it.act = null; it.pauseUntil = t + 400 + Math.random() * 1600; happy = done ? 1 : 0;
+            it.look = Math.atan2(Math.sin(it.look), Math.cos(it.look));
+          }
+          else if (type === "dance") {                    // bop to the beat, disco arms, side steps
             var b = el / 1000 * 2.2 * Math.PI * 2;
             hop = Math.max(0, Math.sin(b)) * 0.22; squash = -Math.sin(b) * 0.12;
             sway = Math.sin(b / 2) * 0.32; yaw = Math.sin(b / 4) * 0.75;
             armZ = [-(1.4 + Math.sin(b / 2) * 1.2), 1.4 - Math.sin(b / 2) * 1.2];
             legX = [Math.sin(b / 2) * 0.55, -Math.sin(b / 2) * 0.55]; legZ = [-0.15, 0.15];
-          } else if (it.act.type === "break") {           // crouch → flip → head spin → flip back → freeze
+          } else if (type === "break") {                  // crouch → flip → head spin → flip back → freeze
             if (p < 0.14) { var q0 = p / 0.14; squash = Math.sin(q0 * Math.PI) * 0.3; armX = [-1.1, -1.1]; }
             else if (p < 0.28) { var q1 = (p - 0.14) / 0.14; flip = q1 * Math.PI; hop = Math.sin(q1 * Math.PI) * 0.6; armZ = [-1.7, 1.7]; legZ = [-0.3, 0.3]; }
             else if (p < 0.74) {
@@ -771,15 +1011,70 @@
             }
             else if (p < 0.88) { var q3 = (p - 0.74) / 0.14; flip = Math.PI + q3 * Math.PI; hop = Math.sin(q3 * Math.PI) * 0.75; armZ = [-2.5, 2.5]; legZ = [-0.3, 0.3]; }
             else { var q4 = (p - 0.88) / 0.12; squash = Math.sin(q4 * Math.PI) * 0.22; armZ = [-0.5, 2.8]; sway = 0.2; legZ = [-0.35, 0.05]; }
-          } else if (it.act.type === "jacks") {           // 4 jumping jacks
+          } else if (type === "jacks") {                  // 4 jumping jacks
             var jf = (p * 4) % 1, ja = Math.sin(jf * Math.PI);
             hop = ja * 0.36; squash = jf < 0.12 || jf > 0.9 ? 0.14 : -ja * 0.1;
             armZ = [-(0.3 + ja * 2.6), 0.3 + ja * 2.6]; legZ = [-ja * 0.55, ja * 0.55];
-          } else if (it.act.type === "twirl") {           // ballerina double spin on one foot
-            var e2 = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+          } else if (type === "twirl") {                  // ballerina double spin on one foot
+            var e2 = ease(p);
             spin = e2 * Math.PI * 4; hop = Math.sin(p * Math.PI) * 0.3;
             armZ = [-2.6, 2.6]; legX = [0, -Math.sin(p * Math.PI) * 1.3];
+          } else if (type === "loop") {                   // airplane: a full loop-the-loop in the sky
+            var la = ease(p) * Math.PI * 2;
+            offX = Math.sin(la) * 1.1; hop = (1 - Math.cos(la)) * 0.95; flip = la; yaw = 0.25;
+            armZ = [-2.2, 2.2]; legZ = [-0.4, 0.4];
+          } else if (type === "lap") {                    // runs a lap around its pad
+            var ra = ease(p) * Math.PI * 2, rp = el / 1000 * Math.PI * 2 * 3.6, rs = Math.sin(rp);
+            offX = Math.sin(ra) * 1.5; offY = -(1 - Math.cos(ra)) * 0.35; yaw = Math.PI / 2 + ra;
+            hop = Math.abs(rs) * 0.16; squash = (0.45 - Math.abs(rs)) * 0.12;
+            legX = [rs * 1.1, -rs * 1.1]; armX = [-rs * 1.3, rs * 1.3]; armZ = [-0.5, 0.5];
+          } else if (type === "rocket") {                 // crouch, blast off spinning, land
+            if (p < 0.16) { q = p / 0.16; squash = Math.sin(q * Math.PI / 2) * 0.35; armX = [-1, -1]; }
+            else if (p < 0.8) { q = (p - 0.16) / 0.64; hop = Math.sin(q * Math.PI) * 2.4; spin = ease(q) * Math.PI * 4; armZ = [-2.9, 2.9]; legZ = [-0.1, 0.1]; squash = -0.15 * Math.sin(q * Math.PI); }
+            else { q = (p - 0.8) / 0.2; squash = Math.sin(q * Math.PI) * 0.3; armZ = [-2.2, 2.2]; }
+          } else if (type === "handstand") {              // calisthenics: flip into a handstand, hold, flip back
+            if (p < 0.2) { q = ease(p / 0.2); flip = q * Math.PI; hop = Math.sin(q * Math.PI) * 0.45; armZ = [-2.6, 2.6]; }
+            else if (p < 0.8) { flip = Math.PI; armZ = [-2.75, 2.75]; legZ = [-0.85, 0.85]; sway = Math.sin(el / 260) * 0.07; }
+            else { q = ease((p - 0.8) / 0.2); flip = Math.PI + q * Math.PI; hop = Math.sin(q * Math.PI) * 0.45; armZ = [-2.4, 2.4]; }
+          } else if (type === "flipflop") {               // hourglass: turns itself over, twice
+            var half = p < 0.5 ? 0 : 1, qq = Math.min((p - half * 0.5) / 0.32, 1);
+            flip = (half + ease(qq)) * Math.PI; hop = Math.sin(qq * Math.PI) * 0.4; armZ = [-1.8, 1.8];
+          } else if (type === "robot") {                  // jerky robot dance
+            var stp = Math.floor(el / 260);
+            yaw = [0, 0.8, 0, -0.8][stp % 4]; hop = stp % 2 ? 0.16 : 0; squash = stp % 2 ? -0.06 : 0.08;
+            legX = stp % 2 ? [0.5, -0.2] : [-0.2, 0.5]; tilt = stp % 4 === 2 ? 0.15 : 0;
+          } else if (type === "pirouette") {              // ballet: triple pirouette, then drops into a split
+            if (p < 0.72) { q = ease(p / 0.72); spin = q * Math.PI * 6; hop = Math.sin(q * Math.PI) * 0.35; armZ = [-2.8, 2.8]; legX = [0, -1.3]; }
+            else { q = Math.min((p - 0.72) / 0.1, 1); legZ = [-1.35 * q, 1.35 * q]; squash = 0.28 * q; armZ = [-2.2, 2.2]; }
+          } else if (type === "wobble") {                 // balance: tips side to side
+            var wb = el / 1000 * Math.PI * 2 * 1.6;
+            sway = Math.sin(wb) * 0.45; hop = Math.abs(Math.sin(wb)) * 0.1;
+            armZ = [-(1.2 + Math.sin(wb) * 0.9), 1.2 - Math.sin(wb) * 0.9]; legZ = [-0.2, 0.2];
+          } else if (type === "bow") {                    // a gracious double bow
+            var bw = (p * 2) % 1, bs = Math.sin(bw * Math.PI);
+            tilt = bs * 0.6; armX = [bs * 0.9, -bs * 0.4]; armZ = [-0.2, 0.3 + bs * 0.6];
+          } else if (type === "bounce") {                 // four big happy bounces
+            var bf = (p * 4) % 1, bh = Math.sin(bf * Math.PI);
+            hop = bh * 0.55; squash = bf < 0.12 || bf > 0.9 ? 0.16 : -bh * 0.12;
+            armZ = [-(1.2 + bh * 1.6), 1.2 + bh * 1.6]; legZ = [-bh * 0.3, bh * 0.3]; spin = Math.floor(p * 4) === 3 ? ease(bf) * Math.PI * 2 : 0;
+          } else if (type === "glow") {                   // lights up, pulse by pulse
+            glow = Math.pow(Math.sin(p * Math.PI * 3), 2); hop = glow * 0.18; squash = -glow * 0.08;
+            armZ = [-(1 + glow * 1.8), 1 + glow * 1.8]; sway = Math.sin(el / 300) * 0.08;
+          } else if (type === "spin") {                   // superstar spin
+            spin = ease(p) * Math.PI * 6; hop = Math.sin(p * Math.PI) * 0.7; glow = Math.sin(p * Math.PI);
+            armZ = [-2.7, 2.7]; legZ = [-0.3, 0.3];
+          } else if (type === "selfie") {                 // phone: strike a pose, flash, pose again
+            var pose = Math.floor(p * 3);
+            yaw = [0.35, -0.35, 0][pose]; sway = [0.15, -0.15, 0][pose]; tilt = -0.08;
+            armZ = pose === 2 ? [-2.6, 2.6] : [-0.6, 2.7]; hop = Math.max(0, Math.sin(p * 3 * Math.PI)) * 0.1;
+            if (it.act.flash !== pose && (p * 3) % 1 > 0.4) { it.act.flash = pose; fx(it, "ring", ["#ffffff"], 1, it.wx, it.wy - 1); }
           }
+          if (it.act && it.act.sig) sigFx(it, t, p, it.wx + offX, it.wy + offY - hop - 1);
+        }
+        if (cheering) {                                    // neighbour cheer: two hops, facing the winner
+          var hh = Math.sin(((ch * 2) % 1) * Math.PI);
+          hop = hh * 0.42; squash = -hh * 0.1; yaw = it.cheer.dir * 0.8; sway = 0; happy = 1;
+          armZ = [-(1.8 + hh * 0.9), 1.8 + hh * 0.9]; legZ = [-hh * 0.3, hh * 0.3];
         }
         if (exciting) {                                    // the click celebration: triple hop + spin
           var k = ex * 3, n = Math.floor(k), f = k - n, H = [0.75, 1.0, 0.6][Math.min(n, 2)];
@@ -788,33 +1083,64 @@
           spin = n === 1 ? (f < 0.15 ? 0 : (f - 0.15) / 0.85) * Math.PI * 2 : 0;
           legZ = [-Math.min(hop, 1) * 0.5, Math.min(hop, 1) * 0.5]; happy = 1;
         }
+        if (victorious) {                                  // I DID IT: crouch, huge backflip, land golden, fist pumps, shades
+          var v = vic; happy = 1; yaw = 0;
+          if (!it.victory.said) { it.victory.said = true; say(it, t, -1, [sigOf(it)[3]]); }
+          if (v < 0.12) { q = v / 0.12; squash = Math.sin(q * Math.PI / 2) * 0.34; armX = [-1.2, -1.2]; armZ = [-0.4, 0.4]; legZ = [-0.2, 0.2]; }
+          else if (v < 0.44) {
+            q = (v - 0.12) / 0.32; hop = Math.sin(q * Math.PI) * 1.6; squash = -Math.sin(q * Math.PI) * 0.15;
+            flip = -ease(Math.max(0, (q - 0.1) / 0.85)) * Math.PI * 2; armZ = [-2.7, 2.7]; legZ = [-0.4, 0.4];
+          }
+          else if (v < 0.52) { q = (v - 0.44) / 0.08; squash = Math.sin(q * Math.PI) * 0.32; armZ = [-1.3, 1.3]; legZ = [-0.3, 0.3]; }
+          else if (v < 0.82) {
+            q = (v - 0.52) / 0.3; var pump = Math.sin(q * Math.PI * 6);
+            hop = Math.max(0, pump) * 0.2; sway = pump * 0.1;
+            armZ = [-(1.5 + Math.max(0, pump) * 1.4), 1.5 + Math.max(0, -pump) * 1.4];
+          }
+          else { q = (v - 0.82) / 0.18; armZ = [-2.5, 2.5]; hop = Math.sin(q * Math.PI) * 0.14; tilt = -0.1; }
+          if (v >= 0.44 && !it.victory.landed) {
+            it.victory.landed = true; it.goldOn = it.crownOn = true;
+            fx(it, "ring", ["#fcd34d"], 1, 0, -0.9);
+            fx(it, "confetti", [catColor(it), catColor(it), "#fcd34d", "#ffffff", "#f472b6", "#22d3ee", "#a3e635"], 34, 0, -1);
+          }
+          if (v >= 0.8) it.shadesOn = true;
+        }
 
         // DOM: move + hop the whole character; its contact shadow shrinks as it leaves the ground
-        var depth = 1 + it.wy * 0.35;
-        if (it.float) it.float.style.transform = "translate(" + it.wx.toFixed(3) + "em," + (it.wy - hop).toFixed(3) + "em) scale(" + depth.toFixed(3) + ")";
-        if (it.foot) it.foot.style.transform = "translate(" + it.wx.toFixed(3) + "em," + it.wy.toFixed(3) + "em) scale(" + (depth * (1 - Math.min(hop, 1) * 0.5)).toFixed(3) + ")";
+        var X = it.wx + offX, Y = it.wy + offY, depth = 1 + Y * 0.35;
+        if (it.float) it.float.style.transform = "translate(" + X.toFixed(3) + "em," + (Y - hop).toFixed(3) + "em) scale(" + depth.toFixed(3) + ")";
+        if (it.foot) it.foot.style.transform = "translate(" + X.toFixed(3) + "em," + Y.toFixed(3) + "em) scale(" + (depth * (1 - Math.min(hop, 1) * 0.5)).toFixed(3) + ")";
+
+        // gold & trophies
+        it.gold = (it.gold || 0) + ((it.goldOn ? 1 : 0) - (it.gold || 0)) * 0.1;
+        it.glowV = (it.glowV || 0) + (glow - (it.glowV || 0)) * 0.25;
+        tint(c, it.gold, it.glowV + (it.gold > 0.5 ? (Math.sin(lt * 2) * 0.5 + 0.5) * 0.15 : 0));
+        var cr = spring(it, "cr", it.crownOn), shd = spring(it, "sh", it.shadesOn);
+        c.crown.visible = cr > 0.02; c.crown.scale.setScalar(Math.max(cr, 0.001));
+        c.crown.rotation.y = Math.sin(lt * 1.5) * 0.2;
+        c.shades.visible = shd > 0.02; c.shades.position.y = (1 - Math.min(shd, 1)) * 0.8; c.shades.scale.setScalar(Math.max(Math.min(shd, 1.2), 0.001));
 
         // body
-        var breathe = Math.sin(lt * (2.2 - it.sleep * 1.2)) * (0.025 + it.sleep * 0.01);
+        var breathe = Math.sin(lt * 2.2) * 0.025;
         var sy = 1 + breathe - squash, sxz = 1 - breathe * 0.5 + squash * 0.5;
         c.rig.scale.set(sxz, sy, sxz);
         var lookAround = Math.sin(lt * 0.5) * 0.5 + Math.sin(lt * 1.3) * 0.15;
         var face = (vel ? vx / vel : 0) * 1.0 * speed;
-        var target = yaw !== null ? yaw : exciting ? 0 : (walking && speed > 0.25 ? face : (it.hover > 0.3 ? 0 : lookAround * awake));
+        var target = yaw !== null ? yaw : exciting ? 0 : (walking && speed > 0.25 ? face : (it.hover > 0.3 || done ? 0 : lookAround * awake));
         it.look += (target - it.look) * 0.15;
         var phi = it.look + spin;
-        c.rig.rotation.set(0.06 + it.sleep * 0.12 - it.hover * 0.04, phi, sway * awake + flip + (exciting ? Math.sin(ex * Math.PI * 6) * 0.06 : 0));
+        c.rig.rotation.set(0.06 - it.hover * 0.04 + tilt, phi, sway + flip + (exciting ? Math.sin(ex * Math.PI * 6) * 0.06 : 0));
         // flips turn around the middle of the body (not the feet), so it stays in frame
         var hc = c.hc, sf = Math.sin(flip);
         c.rig.position.set(hc * sf * Math.cos(phi), BASE_Y + hc * (1 - Math.cos(flip)), -hc * sf * Math.sin(phi));
 
-        // arms: pump while walking, wave on hover, choreography poses, up when excited, droop asleep
+        // arms: pump while walking, wave on hover, choreography poses, up when excited
         c.arms.forEach(function (a, i2) {
           var sd = i2 ? 1 : -1, z;
           if (exciting) z = sd * (2.2 + Math.sin(ex * Math.PI * 12) * 0.35);
           else if (armZ) z = armZ[i2];
           else if (it.hover > 0.3 && sd > 0 && !walking) z = 2.0 + Math.sin(lt * 10) * 0.45;
-          else z = sd * 0.2 - sd * it.sleep * 0.25;
+          else z = sd * 0.2;
           a.rotation.z += (z - a.rotation.z) * 0.4;
           a.rotation.x += (armX[i2] - a.rotation.x) * 0.5;
         });
@@ -822,19 +1148,32 @@
           l.rotation.x += (legX[i2] - l.rotation.x) * 0.6;
           l.rotation.z += (legZ[i2] - l.rotation.z) * 0.45;
         });
-        // eyes: blink, squint happily when excited, close when asleep
+        // eyes: blink, squint happily when excited or showing off
         if (t > it.nextBlink) { it.blinkT = t; it.nextBlink = t + 1800 + Math.random() * 3200; }
         var blink = it.blinkT >= 0 && t - it.blinkT < 140 ? 0.1 : 1;
-        var eyeY = Math.min(blink, exciting || (happy && flip === 0 && it.act && it.act.type === "dance") ? 0.35 : 1) * (1 - it.sleep * 0.92);
+        var squint = exciting || cheering || (happy && flip === 0 && it.act && (it.act.type === "dance" || it.act.sig));
+        var eyeY = Math.min(blink, squint ? 0.35 : 1);
         c.eyes.forEach(function (e) { e.scale.y += (eyeY - e.scale.y) * 0.5; });
-        var m = exciting || happy ? 1.5 : 1 - it.sleep * 0.45 + it.hover * 0.25;
-        var chat = talking && !done ? 1 + Math.abs(Math.sin(lt * 13)) * 0.9 : 1;   // mouth moves while it talks
-        c.mouth.scale.set(m, m * (exciting ? 1.4 : chat), 1);
+        var talking = it.sayUntil > t;
+        if (it.say) it.say.classList.toggle("is-on", talking);
+        if (it.btn) it.btn.classList.toggle("is-talking", talking);
+        var m = exciting || happy || victorious ? 1.5 : 1 + it.hover * 0.25;
+        var chat = talking ? 1 + Math.abs(Math.sin(lt * 13)) * 0.9 : 1;   // mouth moves while it talks
+        c.mouth.scale.set(m, m * (exciting || victorious ? 1.4 : chat), 1);
 
-        renderer.render(it.scene, it.cam);
-        it.ctx.clearRect(0, 0, it.cv.width, it.cv.height);
-        it.ctx.drawImage(gl, 0, 0, RS, RS, 0, 0, it.cv.width, it.cv.height);
+        draw(it);
       }
+    }
+    // particles that go with each signature move
+    function sigFx(it, t, p, x, y) {
+      var s = sigOf(it), mode = s[2], list = s[1];
+      if (mode === "burst") {
+        if (!it.act.burst && p > 0.35) { it.act.burst = true; fx(it, "burst", list, 18, x, y); }
+        return;
+      }
+      if (t < (it.act.fxT || 0)) return;
+      it.act.fxT = t + (mode === "trail" ? 90 : 160);
+      fx(it, mode, list, mode === "trail" ? 1 : 2, mode === "rain" ? 0 : x, mode === "rain" ? -3.2 : y);
     }
     function ensureLoop() { if (!running && items.length) { running = true; requestAnimationFrame(frame); } }
 
@@ -842,12 +1181,15 @@
       items.forEach(dispose); items = [];
       var holders = document.querySelectorAll(".isle-obj [data-model]");
       holders.forEach(function (h) { items.push(makeItem(h)); });
+      document.querySelectorAll(".isle-chest [data-chest]").forEach(function (h) { items.push(makeChest(h, false)); });
       document.querySelectorAll(".isle").forEach(function (s) { s.classList.add("has3d"); });
       ensureLoop();
     }
 
     // play(i, "dance" | "break" | "jacks" | "twirl") — handy for testing a move on one character
-    function play(i, type) { var it = items[i]; if (it && ACT_DUR[type]) { it.goal = null; it.act = { type: type, t0: performance.now() }; } }
-    return { rescan: rescan, play: play };
+    function play(i, type) { var it = items[i]; if (it && ACT_DUR[type]) { it.goal = null; it.act = { type: type, t0: performance.now(), sig: type === sigOf(it)[0] }; } }
+    // add(holder): a big one-off chest (the reward reveal overlay)
+    function add(holder) { var it = makeChest(holder, true); items.push(it); ensureLoop(); return it; }
+    return { rescan: rescan, play: play, add: add };
   }
 })();
