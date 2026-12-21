@@ -1280,6 +1280,17 @@ body:has(#planet-panel[data-planet="bingo"].open) #universe.docking.clip { filte
 .bingo-reward-label { font-size: 0.58rem; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; opacity: .7; }
 .bingo-reward-text { font-size: clamp(0.62rem, 1.25vw, 0.82rem); font-weight: 600; line-height: 1.2; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
 .bingo-reward-state { font-size: 0.7rem; }
+.bingo-reward-edit {
+  position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1.5px solid #bae6fd;
+  background: #fff; font-size: .72rem; line-height: 1; cursor: pointer; box-shadow: 0 2px 6px rgba(8,51,68,.2); transition: transform .15s;
+}
+.bingo-reward--corner .bingo-reward-edit { top: 4%; right: 4%; }
+.bingo-reward-edit:hover, .bingo-reward-edit:focus-visible { transform: scale(1.15); outline: none; border-color: #22d3ee; }
+.isle-card-rename {
+  display: inline-block; margin-left: 8px; padding: 3px 10px; vertical-align: middle; border-radius: 999px; border: 1.5px solid #fcd34d;
+  background: #fffbeb; color: #92400e; font-family: inherit; font-size: .75rem; font-weight: 600; cursor: pointer; text-decoration: none;
+}
+.isle-card-rename:hover, .isle-card-rename:focus-visible { background: #fef3c7; outline: none; }
 .bingo-reward:hover, .bingo-reward:focus-visible { border-color: #fbbf24; outline: none; transform: scale(1.03); }
 .bingo-reward.is-unlocked {
   color: #fff; border: 2px solid #fff;

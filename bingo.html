@@ -193,6 +193,10 @@ permalink: /bingo-2027/
     b.appendChild(el("span", "bingo-reward-label", kind === "corner" ? "Diagonal" : kind === "col" ? "Column" : "Row"));
     b.appendChild(el("span", "bingo-reward-text", l.reward || "Reward"));
     b.appendChild(el("span", "bingo-reward-state"));
+    var pen = el("button", "bingo-reward-edit", "✏️");
+    pen.type = "button"; pen.title = "Rename reward"; pen.setAttribute("aria-label", "Rename " + (l.reward || "reward"));
+    pen.addEventListener("click", function (e) { e.stopPropagation(); renameReward(lineId); });
+    b.appendChild(pen);
     var hl = function (on) { l.cells.forEach(function (i) { tiles[i].classList.toggle("is-hl", on); }); };
     b.addEventListener("mouseenter", function () { hl(true); });
     b.addEventListener("mouseleave", function () { hl(false); });
@@ -469,6 +473,10 @@ permalink: /bingo-2027/
     cardEmoji.textContent = open ? parts[0] : "🧰";
     $("isle-card-cat").textContent = "🧰 Treasure · " + l.name;
     $("isle-card-text").textContent = open ? parts[1] : "🔒 " + parts[1];
+    var rn = el("button", "isle-card-rename", "✏️ Rename");
+    rn.type = "button"; rn.setAttribute("aria-label", "Rename this reward");
+    rn.addEventListener("click", function (e) { e.stopPropagation(); renameReward(l.id); });
+    $("isle-card-text").appendChild(rn);
     var box = $("isle-card-rewards");
     box.innerHTML = "";
     box.appendChild(el("span", "isle-card-rewards-label",
@@ -551,6 +559,7 @@ permalink: /bingo-2027/
     }).forEach(function (l) {
       var open = lineComplete(l), left = leftIn(l), n = 5 - left, parts = splitReward(l.reward);
       var li = el("li", "isle-treasure-item" + (open ? " is-open" : left === 1 ? " is-near" : ""));
+      li.setAttribute("data-line", l.id);
       var b = el("button");
       b.type = "button";
       b.appendChild(el("span", "isle-treasure-emoji", open ? parts[0] : "🧰"));
@@ -589,6 +598,17 @@ permalink: /bingo-2027/
     inp.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Escape") fillTreasure(); });
     li.appendChild(form);
     inp.focus(); inp.select();
+  }
+  function renameReward(id) {
+    var l = lineById[id];
+    if (root.getAttribute("data-view") !== "island") {
+      var t = window.prompt(l.name + " reward (emoji, space, then the name). Leave empty to reset.", l.reward || "");
+      if (t !== null) setReward(l, t.trim());
+      return;
+    }
+    openTreasure();
+    var li = tList.querySelector('[data-line="' + id + '"]');
+    if (li) { editReward(li, l); li.scrollIntoView({ block: "nearest" }); }
   }
   function setReward(l, text) {
     if (!text || text === l.base) { delete rewardEdits[l.id]; l.reward = l.base; }
