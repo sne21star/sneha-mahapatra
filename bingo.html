@@ -12,7 +12,7 @@ permalink: /bingo-2027/
         <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
     </div>
 
-    <h3 class="bingo-hero">Welcome to Goal Island <img src="{{ art }}palm_tree_3d.png" alt=""></h3>
+    <h3 class="bingo-hero">Welcome to Goal Island <img src="{{ art }}palm_tree_3d.webp" alt=""></h3>
     <p class="bingo-intro">
         Every 2027 goal lives somewhere on the island. Tap an object to see the goal and mark it done.
         Switch to <strong>Board</strong> to see the bingo card: finishing a row, column or diagonal unlocks a reward.
@@ -129,7 +129,7 @@ permalink: /bingo-2027/
   var isDone = function (i) { return goals[i] && done.has(goals[i].text); };
   var lineComplete = function (l) { return l.cells.every(isDone); };
   var catOf = function (i) { return cats[(goals[i] || {}).cat] || {}; };
-  var iconOf = function (i) { var g = goals[i] || {}; return g.icon ? ART + g.icon + "_3d.png" : ""; };
+  var iconOf = function (i) { var g = goals[i] || {}; return g.icon ? ART + g.icon + "_3d.webp" : ""; };
 
   // A category can have one `color` or a `colors` list (shown as equal stripes / a ring).
   function paint(node, cat) {
@@ -240,7 +240,7 @@ permalink: /bingo-2027/
   ];
   var decorWrap = document.getElementById("isle-decor");
   DECOR.forEach(function (d, k) {
-    var im = img(ART + d[0] + "_3d.png", "isle-deco" + (d[4] ? " " + d[4] : ""));
+    var im = img(ART + d[0] + "_3d.webp", "isle-deco" + (d[4] ? " " + d[4] : ""));
     im.style.left = d[1] + "%"; im.style.top = d[2] + "%";
     im.style.setProperty("--w", d[3]);
     if (d[5]) im.style.setProperty("--d", d[5]);
