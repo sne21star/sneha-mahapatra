@@ -42,7 +42,7 @@ goals:
   - { text: "Find a vision doctor in Washington",         cat: health,   icon: glasses }
   - { text: "Get 10 paying customers for my resume website", cat: business, icon: shopping_bags }
   - { text: "Travel to the Philippines",                  cat: travel,   icon: airplane }
-  - { text: "Visible abs",                                cat: fitness,  icon: flexed_biceps }
+  - { text: "Master a calisthenics hold",                 cat: fitness,  icon: flexed_biceps }
   # Row 5
   - { text: "Move to a new house",                        cat: finance,  icon: house }
   - { text: "Build a robot that helps with goals & motivation", cat: business, icon: robot }

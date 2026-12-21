@@ -194,14 +194,14 @@
       e: ["✈️", "🏝️", "🌊", "🌴", "☀️"]
     },
     flexed_biceps: {
-      lines: ["Core power! 💪", "One more rep!", "Strong is beautiful", "Abs are made daily", "Abs are made in the kitchen too 🥗",
-        "Plank it out! ⏱️", "Engage that core!", "Strength looks good on you", "Sweat now, shine later ✨", "Crunch time 😉",
-        "Consistency builds muscle", "Protein = gains 🍗", "Breathe through the burn 🔥", "Your core is your powerhouse", "Feel the burn, love the results",
-        "Lift heavy, feel mighty", "Rest days count too 😴", "Strong core, strong life", "Ab-solutely you can! 😄", "Six-pack loading… 📦"],
-      act: ["do a 60s plank", "do 3 sets of crunches", "try an ab workout video", "hit your protein goal", "do bicycle crunches", "hold a side plank", "do leg raises", "lift weights today", "take a progress pic", "do a 10-min core blast", "cut back on sugar today", "do mountain climbers"],
-      noun: ["visible abs", "your six-pack", "a strong core", "your ab goal", "rock-solid abs"],
-      feel: ["strong & sculpted", "proud in the mirror", "powerful from the core", "fit & confident", "showing off those abs"],
-      e: ["💪", "🔥", "🏋️‍♀️", "✨", "⏱️"]
+      lines: ["Hold it… hold it… 💪", "Bodyweight = superpower", "Strong is beautiful", "Control beats momentum", "Lock out those elbows!",
+        "Squeeze that core! ⏱️", "Every second counts", "Strength looks good on you", "Shake means it's working ✨", "Gravity who? 😎",
+        "Consistency builds holds", "Protein = gains 🍗", "Breathe through the burn 🔥", "Your core is your powerhouse", "Upside down is the right side 🤸‍♀️",
+        "Tuck now, straddle later", "Rest days count too 😴", "Grip it like you mean it", "You're defying gravity! 🚀", "L-sit loading… ⏳"],
+      act: ["do a 30s L-sit", "practice a wall handstand", "hold a hollow body", "do scapula pull-ups", "train a tuck planche", "do a 60s plank", "hit your protein goal", "stretch your wrists", "hang from a bar for 45s", "film your hold for form", "do a 10-min core blast", "practice a crow pose"],
+      noun: ["a calisthenics hold", "your L-sit", "a freestanding handstand", "your hold goal", "a rock-solid hold"],
+      feel: ["strong & in control", "proud on camera", "powerful from the core", "light as air", "holding it like a pro"],
+      e: ["💪", "🔥", "🤸‍♀️", "✨", "⏱️"]
     },
     house: {
       lines: ["New home, new chapter 🏡", "Dream it, then move it!", "Home is where you grow", "Keep saving for it!", "Picture your cozy corner 🛋️",
