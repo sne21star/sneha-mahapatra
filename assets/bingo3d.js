@@ -549,7 +549,7 @@
       return hit ? hit.point.x : fallback;
     }
     // Rig = body + face + limbs, with its pivot at the feet so squash & stretch looks right.
-    var LEG = 0.28;
+    var LEG = 0.28, EYE = 1.3;
     function makeRig(body, noArms) {
       body.updateMatrixWorld(true);
       var bb = new THREE.Box3().setFromObject(body), h = bb.max.y - bb.min.y;
@@ -560,18 +560,18 @@
       var fy = h < 0.9 ? h * 0.62 : h * 0.56;
       var face = new THREE.Group(), eyes = [];
       [-1, 1].forEach(function (sd) {
-        var x = sd * 0.27, z = surfaceZ(inner, x, fy, surfaceZ(inner, 0, fy, bb.max.z));
-        var eye = new THREE.Group();
+        var x = sd * 0.31, ey = fy + 0.03, z = surfaceZ(inner, x, ey, surfaceZ(inner, 0, ey, bb.max.z));
+        var eye = new THREE.Group(), ball = new THREE.Group();
         var w = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16), FACE.white); w.scale.set(1, 1.1, 0.55);
         var pu = new THREE.Mesh(new THREE.SphereGeometry(0.125, 18, 14), FACE.pupil); pu.position.set(0, -0.015, 0.09); pu.scale.set(1, 1.1, 0.6);
         var sh = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), FACE.shine); sh.position.set(0.05, 0.07, 0.165);
-        eye.add(w, pu, sh); eye.position.set(x, fy, z + 0.02);
+        ball.add(w, pu, sh); ball.scale.setScalar(EYE); eye.add(ball); eye.position.set(x, ey, z + 0.02);
         face.add(eye); eyes.push(eye);
-        var bz = surfaceZ(inner, sd * 0.44, fy - 0.2, z);
-        var bl = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), FACE.blush); bl.scale.set(1.2, 0.6, 0.3); bl.position.set(sd * 0.44, fy - 0.2, bz + 0.01);
+        var bx = sd * 0.5, by = fy - 0.27, bz = surfaceZ(inner, bx, by, z);
+        var bl = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), FACE.blush); bl.scale.set(1.2, 0.6, 0.3); bl.position.set(bx, by, bz + 0.01);
         face.add(bl);
       });
-      var my = fy - 0.25, mz = surfaceZ(inner, 0, my, surfaceZ(inner, 0, fy, bb.max.z));
+      var my = fy - 0.31, mz = surfaceZ(inner, 0, my, surfaceZ(inner, 0, fy, bb.max.z));
       var mouth = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.022, 8, 20, Math.PI), FACE.mouth);
       mouth.rotation.z = Math.PI; mouth.position.set(0, my + 0.05, mz + 0.02);
       face.add(mouth);
@@ -609,12 +609,12 @@
       crown.visible = false; inner.add(crown);
       var shades = new THREE.Group(), lensM = M(0x0f172a, { metalness: 0.6, roughness: 0.12 });
       eyes.forEach(function (e) {
-        var l = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 24), lensM);
-        l.rotation.x = Math.PI / 2; l.scale.set(1.15, 1, 0.9); l.position.set(e.position.x, e.position.y + 0.01, e.position.z + 0.14);
+        var l = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * EYE, 0.22 * EYE, 0.05, 24), lensM);
+        l.rotation.x = Math.PI / 2; l.scale.set(1.08, 1, 0.9); l.position.set(e.position.x, e.position.y + 0.01, e.position.z + 0.18);
         shades.add(l);
       });
-      var bridge = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.04), lensM);
-      bridge.position.set(0, eyes[0].position.y + 0.08, eyes[0].position.z + 0.14);
+      var bridge = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.04), lensM);
+      bridge.position.set(0, eyes[0].position.y + 0.1, eyes[0].position.z + 0.18);
       shades.add(bridge); shades.visible = false; face.add(shades);
       // remember the body's own colours so it can turn gold and back
       var mats = [];
